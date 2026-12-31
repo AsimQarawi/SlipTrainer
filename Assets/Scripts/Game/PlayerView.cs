@@ -9,6 +9,8 @@ namespace SlipTrainer
 
         Vector3 home;
         Quaternion homeRotation;
+        Vector3 startPosition;
+        Quaternion startRotation;
         Vector3 offset;
         Vector3 velocity;
         float tilt;
@@ -18,11 +20,26 @@ namespace SlipTrainer
         float jolt;
 
         public Dodge Dodge { get; set; }
+        /// <summary>Where the eyes are when not dodging.</summary>
+        public Vector3 Eye => home;
+
+        /// <summary>Stands the player somewhere else in the ring. The view turns to "turn" degrees and tips down by "tip".</summary>
+        public void Place(Vector3 eye, float turn, float tip = 0f)
+        {
+            home = eye;
+            homeRotation = Quaternion.Euler(tip, turn, 0f);
+        }
+
+        public void ReturnHome()
+        {
+            home = startPosition;
+            homeRotation = startRotation;
+        }
 
         void Awake()
         {
-            home = transform.position;
-            homeRotation = transform.rotation;
+            home = startPosition = transform.position;
+            homeRotation = startRotation = transform.rotation;
         }
 
         public void TakeHit() => jolt = 1f;
@@ -47,7 +64,7 @@ namespace SlipTrainer
             pitch = Mathf.SmoothDamp(pitch, targetPitch, ref pitchVelocity, smooth);
             jolt = Mathf.MoveTowards(jolt, 0f, Time.deltaTime * 3f);
 
-            transform.position = home + offset;
+            transform.position = home + homeRotation * offset;
             transform.rotation = homeRotation * Quaternion.Euler(pitch - 14f * jolt * jolt, 0f, tilt);
         }
     }

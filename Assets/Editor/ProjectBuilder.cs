@@ -15,7 +15,7 @@ namespace SlipTrainer
     {
         const string ScenePath = "Assets/Scenes/SlipTrainer.unity";
 
-        [MenuItem("Slip Trainer/Rebuild Scene (overwrites it)")]
+        [MenuItem("Slip Trainer/Rebuild Scene with All Boxers (overwrites it)")]
         public static void SetUp()
         {
             PlayerSettings.productName = "Slip Trainer";
@@ -104,7 +104,9 @@ namespace SlipTrainer
 
             var trainer = new GameObject("Trainer");
             var game = trainer.AddComponent<TrainerGame>();
+            var spar = trainer.AddComponent<SparGame>();
             var gameFields = new SerializedObject(game);
+            Kit.Assign(gameFields, "spar", spar);
             Kit.Assign(gameFields, "opponent", opponent);
             Kit.Assign(gameFields, "player", player);
             gameFields.ApplyModifiedPropertiesWithoutUndo();
@@ -116,7 +118,11 @@ namespace SlipTrainer
             Kit.Assign(hudFields, "styles", Load<StyleSheet>("Assets/UI/Trainer.uss"));
             hudFields.ApplyModifiedPropertiesWithoutUndo();
 
-            VrBuilder.Build(rig, game, opponent, player, document);
+            var mood = new SerializedObject(trainer.AddComponent<CrowdMood>());
+            Kit.Assign(mood, "game", game);
+            mood.ApplyModifiedPropertiesWithoutUndo();
+
+            VrBuilder.Build(rig, game, spar, opponent, player, document);
 
             if (!EditorSceneManager.SaveScene(scene, ScenePath)) throw new Exception("Could not save " + ScenePath);
         }

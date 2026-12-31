@@ -1,0 +1,46 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 68928ebd133e50046bd40093fb59ee4a, type: 3}
+  m_Name: Pro
+  m_EditorClassIdentifier: SlipTrainer.Game::SlipTrainer.BoxerCard
+  title: Pro
+  label: Counter-puncher
+  description: Waits for your punch, stops it and hits straight back.
+  difficulty: 3
+  body: Pro
+  height: 0
+  punchSeconds: 0.5
+  walkSpeed: 0.9
+  rest: {x: 0.7, y: 1.8}
+  damage: 11
+  riseAt: 6
+  gap: 0.15
+  reach: 1.3
+  defence: 0.6
+  slipShare: 0.5
+  counterShare: 0.6
+  combos:
+  - Punches: 0000000001000000i
+  - Punches: 000000000000000001000000i
+  - Punches: 000000000100000002000000i
+  - Punches: 010000000200000001000000i
+  - Punches: 0000000003000000i
+  - Punches: 00000000010000000200000004000000i
+  counters:
+  - Against: 1
+    Punches: 01000000i
+  - Against: 1
+    Punches: 0100000002000000i
+  - Against: 2
+    Punches: 0200000001000000i
+  - Against: 2
+    Punches: 04000000i

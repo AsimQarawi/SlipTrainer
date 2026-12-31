@@ -69,6 +69,29 @@ namespace SlipTrainer
             return Finish(name, vertices, triangles);
         }
 
+        /// <summary>A soft block from -1 to 1 on every side, like a cushion.</summary>
+        public static Mesh Cushion(string name)
+        {
+            const int Sides = 28, Rows = 14;
+            const float Squareness = 0.3f;
+            float Square(float value) => Mathf.Sign(value) * Mathf.Pow(Mathf.Abs(value), Squareness);
+            var vertices = new List<Vector3>();
+            var triangles = new List<int>();
+            for (int r = 0; r <= Rows; r++)
+                for (int s = 0; s < Sides; s++)
+                {
+                    float down = r * Mathf.PI / Rows, around = s * Mathf.PI * 2f / Sides, wide = Square(Mathf.Sin(down));
+                    vertices.Add(new Vector3(wide * Square(Mathf.Cos(around)), -Square(Mathf.Cos(down)), wide * Square(Mathf.Sin(around))));
+                }
+            for (int r = 0; r < Rows; r++)
+                for (int s = 0; s < Sides; s++)
+                {
+                    int a = r * Sides + s, b = r * Sides + (s + 1) % Sides;
+                    triangles.AddRange(new[] { a, a + Sides, b, b, a + Sides, b + Sides });
+                }
+            return Finish(name, vertices, triangles);
+        }
+
         public static Mesh Combine(string name, List<CombineInstance> parts)
         {
             var mesh = new Mesh { name = name, indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
@@ -86,7 +109,7 @@ namespace SlipTrainer
             return Save(mesh);
         }
 
-        static Mesh Save(Mesh mesh)
+        public static Mesh Save(Mesh mesh)
         {
             string path = "Assets/Meshes/" + mesh.name + ".asset";
             AssetDatabase.DeleteAsset(path);

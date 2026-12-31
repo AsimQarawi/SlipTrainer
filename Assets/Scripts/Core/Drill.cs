@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace SlipTrainer
 {
@@ -74,11 +75,16 @@ namespace SlipTrainer
             return new Drill(order, LearnWindow, true, random);
         }
 
-        public static Drill Practice(Level level, Random random)
+        /// <summary>Every punch comes at least twice. The other half follows what this boxer likes to throw.</summary>
+        public static Drill Practice(Level level, IReadOnlyList<Combo> combos, Random random)
         {
-            var deck = new List<PunchType>();
-            for (int i = 0; i < Levels.PunchesPerRound; i++)
-                deck.Add(PunchBook.All[i % PunchBook.All.Length]);
+            var deck = new List<PunchType>(PunchBook.All);
+            deck.AddRange(PunchBook.All);
+            // Long lists must not lose their end, so the favourites are picked evenly from the whole list.
+            PunchType[] favourites = combos.SelectMany(c => c.Punches).ToArray();
+            int half = Levels.PunchesPerRound - deck.Count;
+            for (int i = 0; i < half; i++)
+                deck.Add(favourites[favourites.Length <= half ? i % favourites.Length : i * favourites.Length / half]);
             for (int i = deck.Count - 1; i > 0; i--)
             {
                 int j = random.Next(i + 1);

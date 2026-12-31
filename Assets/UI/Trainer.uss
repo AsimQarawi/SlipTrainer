@@ -13,12 +13,12 @@
 .button:disabled { opacity: 0.7; background-color: rgb(16, 21, 36); }
 
 .menu { width: 900px; align-items: stretch; }
-.root .logo { font-size: 64px; -unity-font-style: bold; letter-spacing: 6px; color: #FFC83D; -unity-text-align: middle-center; }
-.root .subtitle { font-size: 20px; color: #C9D2E6; -unity-text-align: middle-center; margin-bottom: 22px; white-space: normal; }
-.root .section { font-size: 15px; -unity-font-style: bold; letter-spacing: 4px; color: #8FA0C4; margin-top: 20px; margin-bottom: 8px; }
+.root .logo { font-size: 48px; -unity-font-style: bold; letter-spacing: 6px; color: #FFC83D; -unity-text-align: middle-center; }
+.root .subtitle { font-size: 20px; color: #C9D2E6; -unity-text-align: middle-center; margin-bottom: 12px; white-space: normal; }
+.root .section { font-size: 15px; -unity-font-style: bold; letter-spacing: 4px; color: #8FA0C4; margin-top: 14px; margin-bottom: 8px; }
 .root .note { font-size: 16px; color: #A9B6D3; margin-top: 10px; -unity-text-align: middle-center; }
 
-.learn { flex-direction: row; align-items: center; justify-content: space-between; padding: 16px 22px; }
+.learn { flex-direction: row; align-items: center; justify-content: space-between; padding: 10px 22px; }
 .learn__text { align-items: flex-start; }
 .root .learn__title { font-size: 26px; -unity-font-style: bold; }
 .root .learn__detail { font-size: 17px; color: #C9D2E6; margin-top: 2px; }
@@ -35,7 +35,7 @@
 .bar__fill { height: 100%; border-radius: 4px; background-color: #4ADE80; }
 .bar__fill--weak { background-color: #FF6B5E; }
 
-.legend { flex-direction: row; justify-content: center; margin-top: 24px; }
+.legend { flex-direction: row; justify-content: center; margin-top: 10px; }
 .legend__item { flex-direction: row; align-items: center; margin: 0 16px; }
 .root .legend__label { font-size: 17px; margin-left: 10px; }
 
@@ -106,3 +106,53 @@
 .root.vr .key__label { font-size: 23px; }
 .root.vr .hint { top: 278px; font-size: 20px; }
 .root.vr .top__title, .root.vr .top__streak { font-size: 26px; }
+/* The ceiling lights shine through a see-through bar, so in VR it is solid. */
+.vr .top { background-color: rgb(12, 16, 28); }
+
+/* Sparring */
+.spar { flex-direction: row; justify-content: space-between; margin-top: 10px; }
+.spar__bout { width: 590px; padding: 9px 22px; }
+.spar__body { width: 298px; padding: 9px 22px; }
+.root .opponent__label { font-size: 20px; -unity-font-style: bold; color: #FFC83D; -unity-text-align: middle-left; }
+.root .opponent__text { font-size: 17px; color: #C9D2E6; white-space: normal; -unity-text-align: upper-left; margin-top: 8px; height: 118px; }
+.dots { flex-direction: row; margin-top: 8px; }
+.dot { width: 12px; height: 12px; border-radius: 6px; margin-right: 5px; background-color: rgba(255, 255, 255, 0.18); }
+.dot--on { background-color: #FF6B5E; }
+.partners { flex-direction: row; justify-content: space-between; }
+.partner { flex-grow: 1; flex-basis: 0; margin: 0 5px; padding: 6px 14px; align-items: flex-start; }
+.partner--chosen { border-color: #FFC83D; background-color: rgb(70, 56, 22); }
+.root .partner__name { font-size: 18px; -unity-font-style: bold; }
+.root .partner__label { font-size: 14px; color: #C9D2E6; }
+.partners .choice { width: 90px; height: auto; margin: 0 5px; }
+.choices--spaced { margin-top: 20px; }
+.measure { flex-direction: row; align-items: center; margin-bottom: 12px; }
+.root .measure__name { width: 200px; font-size: 20px; }
+.root .measure__value { flex-grow: 1; font-size: 28px; -unity-font-style: bold; color: #FFC83D; -unity-text-align: middle-center; }
+.measure__step { width: 58px; height: 48px; margin: 0 4px; font-size: 19px; -unity-font-style: bold; }
+.card-line { flex-direction: row; justify-content: space-between; height: 26px; padding: 0 180px; }
+.root .dialog__title--result { font-size: 56px; margin-bottom: 8px; }
+
+.bout { width: 1060px; margin-top: 10px; padding: 10px 20px 12px 20px; flex-direction: row; justify-content: space-between; border-radius: 14px; background-color: rgb(12, 16, 28); }
+.fighter { width: 390px; }
+.fighter--them { align-items: flex-end; }
+.root .fighter__name { font-size: 21px; -unity-font-style: bold; }
+.fighter__health { width: 390px; height: 18px; border-radius: 9px; margin-top: 4px; }
+.fighter__stamina { width: 280px; height: 8px; margin-top: 6px; }
+.stamina__fill { background-color: #5BA8FF; }
+.bout__middle { align-items: center; }
+.root .bout__round { font-size: 15px; color: #A9B6D3; }
+.root .bout__clock { font-size: 34px; -unity-font-style: bold; margin: -4px 0; }
+.root .bout__score { font-size: 15px; color: #FFC83D; }
+.root .word { font-size: 36px; -unity-font-style: bold; margin-top: 10px; padding: 2px 24px; border-radius: 12px; background-color: rgb(12, 16, 28); }
+.message { position: absolute; top: 112px; padding: 4px 40px 12px 40px; min-width: 420px; align-items: center; border-radius: 16px; background-color: rgba(12, 16, 28, 0.92); }
+.root .message__big { font-size: 80px; -unity-font-style: bold; color: #FFC83D; }
+.root .message__detail { font-size: 24px; margin-top: -8px; }
+.controls { position: absolute; bottom: 14px; flex-direction: row; padding: 8px 12px; border-radius: 10px; background-color: rgba(12, 16, 28, 0.88); }
+.root .controls__key { font-size: 16px; -unity-font-style: bold; color: #FFC83D; margin-left: 10px; }
+.root .controls__use { font-size: 16px; color: #DCE3F2; margin-left: 6px; margin-right: 10px; }
+.root.vr .bout__round, .root.vr .bout__score { font-size: 22px; }
+.root.vr .bout__clock { font-size: 42px; }
+.root.vr .fighter__name { font-size: 28px; }
+.root.vr .word { font-size: 46px; }
+.root.vr .message { top: 150px; }
+.root.vr .message__detail { font-size: 34px; }

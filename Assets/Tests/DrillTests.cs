@@ -9,7 +9,9 @@ namespace SlipTrainer.Tests
     {
         const float Frame = 1f / 60f;
 
-        static Drill Practice(int level = 0) => Drill.Practice(Levels.All[level], new Random(7));
+        static readonly Combo[] OneOfEach = PunchBook.All.Select(p => new Combo(p)).ToArray();
+
+        static Drill Practice(int level = 0) => Drill.Practice(Levels.All[level], OneOfEach, new Random(7));
 
         static void TickUntil(Drill drill, DrillPhase phase)
         {
@@ -35,6 +37,32 @@ namespace SlipTrainer.Tests
         [Test]
         public void SpeedsMatchTheDesign() => CollectionAssert.AreEqual(
             new[] { 1.5f, 1.0f, 0.7f, 0.45f }, Levels.All.Select(l => l.ReactionWindow));
+
+        [Test]
+        public void PracticeFollowsTheBoxersFavourites()
+        {
+            var hooks = new[] { new Combo(PunchType.LeftHook, PunchType.RightHook), new Combo(PunchType.LeftHook) };
+            var counts = Deck(Drill.Practice(Levels.All[0], hooks, new Random(7)));
+            Assert.AreEqual(2, counts[PunchType.Jab]);
+            Assert.AreEqual(2, counts[PunchType.Uppercut]);
+            Assert.AreEqual(9, counts[PunchType.LeftHook]);
+            Assert.AreEqual(5, counts[PunchType.RightHook]);
+        }
+
+        [Test]
+        public void ALongListOfCombosStillGivesTwentyPunches()
+        {
+            var many = Enumerable.Repeat(new Combo(PunchType.Jab, PunchType.Cross, PunchType.Uppercut), 40).ToList();
+            var counts = Deck(Drill.Practice(Levels.All[0], many, new Random(7)));
+            Assert.AreEqual(Levels.PunchesPerRound, counts.Values.Sum());
+            Assert.GreaterOrEqual(counts.Values.Min(), 2);
+        }
+
+        static Dictionary<PunchType, int> Deck(Drill drill)
+        {
+            while (drill.Phase != DrillPhase.Finished) drill.Tick(0.1f);
+            return drill.Attempts.GroupBy(a => a.Punch).ToDictionary(g => g.Key, g => g.Count());
+        }
 
         [TestCase(0)] [TestCase(1)] [TestCase(2)] [TestCase(3)]
         public void PunchLandsAfterTheLevelsWindow(int level)

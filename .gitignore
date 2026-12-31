@@ -17,3 +17,6 @@
 # Built binaries
 *.apk
 *.aab
+
+# Android build leftovers
+/.utmp/

@@ -66,6 +66,18 @@ namespace SlipTrainer
             return material;
         }
 
+        /// <summary>A picture that shines by itself, like a display.</summary>
+        public static Material Screen(string name, Texture texture)
+        {
+            Material material = LoadOrCreate(name, "Unlit/Texture");
+            material.mainTexture = texture;
+            EditorUtility.SetDirty(material);
+            return material;
+        }
+
+        /// <summary>A material that uses a shader's own settings.</summary>
+        public static Material Plain(string name, string shader) => LoadOrCreate(name, shader);
+
         static Material LoadOrCreate(string name, string shaderName)
         {
             string path = "Assets/Materials/" + name + ".mat";

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -21,6 +22,7 @@ namespace SlipTrainer
         Texture2D edgeTexture;
         (TrainerScreen, bool, Drill) shown;
         float edgeStrength;
+        SparHud sparring;
         bool stale;
 
         void OnEnable()
@@ -39,10 +41,12 @@ namespace SlipTrainer
             play = BuildPlay(root);
             menu = Box(root, "screen");
             results = Box(root, "screen");
+            sparring = new SparHud(root, game);
             pause = Box(root, "screen");
 
             game.DodgePressed += OnDodgePressed;
             game.PunchJudged += OnPunchJudged;
+            game.Spar.HitLanded += OnHitLanded;
             stale = true; // drawn in the first Update, once the saved progress has loaded
         }
 
@@ -50,12 +54,14 @@ namespace SlipTrainer
         {
             game.DodgePressed -= OnDodgePressed;
             game.PunchJudged -= OnPunchJudged;
+            game.Spar.HitLanded -= OnHitLanded;
             Destroy(edgeTexture);
         }
 
         void Update()
         {
             if (stale || shown != (game.Screen, game.Paused, game.Drill)) Show();
+            sparring.Update();
             edgeStrength = Mathf.MoveTowards(edgeStrength, 0f, Time.deltaTime * 1.6f);
             edge.style.opacity = edgeStrength;
             if (game.Screen == TrainerScreen.Countdown) countdown.text = Mathf.CeilToInt(game.Countdown).ToString();
@@ -96,7 +102,18 @@ namespace SlipTrainer
             Text(learnText, "Slow motion. Each punch waits until you find the right escape.", "learn__detail");
             Text(learn, game.LessonDone ? "DONE" : "START HERE", game.LessonDone ? "tag tag--quiet" : "tag");
 
-            Text(panel, "PRACTICE", "section");
+            VisualElement spar = Box(panel, "spar");
+            Button bout = Action(spar, game.OpenOpponents, "learn spar__bout");
+            VisualElement boutText = Box(bout, "learn__text");
+            Text(boutText, "Sparring", "learn__title");
+            Text(boutText, "A full bout. Punch, move, and stay on your feet.", "learn__detail");
+            Button body = Action(spar, game.OpenBody, "learn spar__body");
+            VisualElement bodyText = Box(body, "learn__text");
+            Text(bodyText, "Your body", "learn__title");
+            Text(bodyText, SparHud.Centimetres(game.Spar.Body.Height) + ", arm " + SparHud.Centimetres(game.Spar.Body.ArmLength), "learn__detail");
+
+            AddPartners(panel);
+            Text(panel, "PRACTICE SPEED", "section");
             VisualElement row = Box(panel, "levels");
             for (int i = 0; i < Levels.All.Length; i++) AddLevelCard(row, i);
             Text(panel, "Escape " + Levels.CleanDodgesToPass + " of " + Levels.PunchesPerRound + " punches cleanly to unlock the next level.", "note");
@@ -109,6 +126,39 @@ namespace SlipTrainer
                 Text(item, Capital(PunchBook.NameOf(dodge)), "legend__label");
             }
             FocusSoon(game.LessonDone ? row[game.HighestUnlocked] : learn);
+        }
+
+        int partnerPage;
+
+        /// <summary>Who to train with, in the lesson and in practice.</summary>
+        void AddPartners(VisualElement panel)
+        {
+            Text(panel, "TRAIN WITH", "section");
+            VisualElement row = Box(panel, "partners");
+            foreach (BoxerCard boxer in BoxerPage(game.Boxers, partnerPage))
+            {
+                BoxerCard each = boxer;
+                Button button = Action(row, () => { game.ChoosePartner(each); FillMenu(); }, each == game.Partner ? "partner partner--chosen" : "partner");
+                Text(button, each.title, "partner__name");
+                Text(button, each.label, "partner__label");
+            }
+            if (game.Boxers.Count > BoxersPerPage) Choice(row, "More", () => { partnerPage++; FillMenu(); });
+        }
+
+        internal const int BoxersPerPage = 4;
+
+        /// <summary>Up to four boxers. The page after the last one is the first again.</summary>
+        internal static IEnumerable<BoxerCard> BoxerPage(IReadOnlyList<BoxerCard> all, int page)
+        {
+            int pages = (all.Count + BoxersPerPage - 1) / BoxersPerPage;
+            return all.Skip(page % pages * BoxersPerPage).Take(BoxersPerPage);
+        }
+
+        /// <summary>Five dots, filled in for how hard the boxer is.</summary>
+        internal static void Difficulty(VisualElement parent, int level)
+        {
+            VisualElement dots = Box(parent, "dots");
+            for (int i = 1; i <= 5; i++) Box(dots, i <= level ? "dot dot--on" : "dot");
         }
 
         void AddLevelCard(VisualElement row, int index)
@@ -218,6 +268,14 @@ namespace SlipTrainer
                     Capital(PunchBook.ReasonFor(attempt.Punch)), "bad");
         }
 
+        void OnHitLanded(bool byPlayer, HitZone zone, float lost)
+        {
+            if (byPlayer) return;
+            bool blocked = zone == HitZone.Glove;
+            edge.style.unityBackgroundImageTintColor = blocked ? new Color(0.5f, 0.7f, 1f) : new Color(1f, 0.12f, 0.1f);
+            edgeStrength = blocked ? 0.35f : 1f;
+        }
+
         void OnDodgePressed(Dodge dodge)
         {
             VisualElement key = keys[dodge];
@@ -274,7 +332,7 @@ namespace SlipTrainer
                 return;
             }
 
-            Text(panel, Levels.All[game.LevelIndex].Name.ToUpperInvariant(), "section");
+            Text(panel, (Levels.All[game.LevelIndex].Name + " speed, with " + game.Partner.title).ToUpperInvariant(), "section");
             Text(panel, result.Clean + " / " + result.Total, "score " + (result.Passed ? "good" : "bad"));
             Text(panel, game.JustUnlocked ? Levels.All[game.HighestUnlocked].Name + " unlocked!"
                 : result.Passed ? "Level passed"
@@ -308,7 +366,7 @@ namespace SlipTrainer
             FocusSoon(first ?? again);
         }
 
-        static void Stat(VisualElement parent, string value, string label)
+        internal static void Stat(VisualElement parent, string value, string label)
         {
             VisualElement stat = Box(parent, "stat");
             Text(stat, value, "stat__value");
@@ -317,13 +375,13 @@ namespace SlipTrainer
 
         // ---------- Helpers ----------
 
-        static VisualElement Box(VisualElement parent, string classes) => Styled(new VisualElement(), parent, classes);
+        internal static VisualElement Box(VisualElement parent, string classes) => Styled(new VisualElement(), parent, classes);
 
-        static Label Text(VisualElement parent, string text, string classes) => Styled(new Label(text), parent, classes);
+        internal static Label Text(VisualElement parent, string text, string classes) => Styled(new Label(text), parent, classes);
 
-        static Button Action(VisualElement parent, Action clicked, string classes) => Styled(new Button(clicked), parent, "button " + classes);
+        internal static Button Action(VisualElement parent, Action clicked, string classes) => Styled(new Button(clicked), parent, "button " + classes);
 
-        static Button Choice(VisualElement parent, string text, Action clicked, bool primary = false)
+        internal static Button Choice(VisualElement parent, string text, Action clicked, bool primary = false)
         {
             Button button = Action(parent, clicked, primary ? "choice choice--primary" : "choice");
             button.text = text;
@@ -337,10 +395,10 @@ namespace SlipTrainer
             return element;
         }
 
-        static void Toggle(VisualElement element, bool visible) =>
+        internal static void Toggle(VisualElement element, bool visible) =>
             element.style.display = visible ? DisplayStyle.Flex : DisplayStyle.None;
 
-        static void FocusSoon(VisualElement element) => element.schedule.Execute(element.Focus);
+        internal static void FocusSoon(VisualElement element) => element.schedule.Execute(element.Focus);
 
         static string Capital(string text) => char.ToUpperInvariant(text[0]) + text.Substring(1);
 
