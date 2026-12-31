@@ -17,17 +17,15 @@ namespace SlipTrainer
     /// <summary>Turns on VR for Windows and adds the headset, hands and floating screen to the scene.</summary>
     static class VrBuilder
     {
-        public static void Build(Transform rig, TrainerGame game, OpponentView opponent, PlayerView player, UIDocument document)
+        public static void Build(Transform rig, TrainerGame game, SparGame spar, OpponentView opponent, PlayerView player, UIDocument document)
         {
             Shader overlay = Shader.Find("SlipTrainer/Overlay");
             if (overlay == null) throw new Exception("Missing Overlay shader");
-            Material leather = Kit.Paint("PlayerGlove", new Color(0.05f, 0.05f, 0.06f), 0.6f);
-            Material strap = Kit.Paint("PlayerStrap", new Color(0.95f, 0.68f, 0.12f), 0.3f);
+            Material leather = BoxerBuilder.GlovePaint("PlayerGlove", new Color(0.12f, 0.12f, 0.13f));
             Material beamPaint = Kit.Paint("Beam", new Color(1f, 0.8f, 0.3f), 0f, null, new Color(1f, 0.7f, 0.2f));
-            Mesh cuff = AssetDatabase.LoadAssetAtPath<Mesh>("Assets/Meshes/Cuff.asset");
 
-            Transform left = BuildHand("Left hand", rig, 1f, cuff, leather, strap, beamPaint, out Transform leftBeam);
-            Transform right = BuildHand("Right hand", rig, -1f, cuff, leather, strap, beamPaint, out Transform rightBeam);
+            Transform left = BuildHand("Left hand", rig, 1f, leather, beamPaint, out Transform leftBeam);
+            Transform right = BuildHand("Right hand", rig, -1f, leather, beamPaint, out Transform rightBeam);
 
             // A coloured edge that flashes around the view when a punch is judged.
             Texture2D edge = Kit.Draw("Edge", 256, (x, y) => new Color(1f, 1f, 1f, Mathf.SmoothStep(0f, 0.8f, (Mathf.Sqrt(x * x + y * y) - 0.42f) / 0.5f)));
@@ -36,7 +34,25 @@ namespace SlipTrainer
 
             Transform screen = Kit.Shape("VR screen", PrimitiveType.Quad, null, new Vector3(0f, 1.55f, 1.8f), new Vector3(2.3f, 1.29f, 1f), Overlay("VrScreen", overlay, null, 0f, 4f));
 
-            var rigFields = new SerializedObject(rig.gameObject.AddComponent<VrRig>());
+            var vrRig = rig.gameObject.AddComponent<VrRig>();
+            var boxer = rig.gameObject.AddComponent<PlayerBoxer>();
+            var boxerFields = new SerializedObject(boxer);
+            Kit.Assign(boxerFields, "view", player);
+            Kit.Assign(boxerFields, "leftHand", left);
+            Kit.Assign(boxerFields, "rightHand", right);
+            boxerFields.ApplyModifiedPropertiesWithoutUndo();
+
+            var sparFields = new SerializedObject(spar);
+            Kit.Assign(sparFields, "game", game);
+            Kit.Assign(sparFields, "opponent", opponent);
+            Kit.Assign(sparFields, "player", player);
+            Kit.Assign(sparFields, "keyboardBoxer", boxer);
+            Kit.Assign(sparFields, "rig", vrRig);
+            Kit.Assign(sparFields, "leftHand", left);
+            Kit.Assign(sparFields, "rightHand", right);
+            sparFields.ApplyModifiedPropertiesWithoutUndo();
+
+            var rigFields = new SerializedObject(vrRig);
             Kit.Assign(rigFields, "game", game);
             Kit.Assign(rigFields, "opponent", opponent);
             Kit.Assign(rigFields, "player", player);
@@ -49,16 +65,17 @@ namespace SlipTrainer
             Kit.Assign(panelFields, "game", game);
             Kit.Assign(panelFields, "document", document);
             Kit.Assign(panelFields, "opponent", opponent);
+            Kit.Assign(panelFields, "head", player.transform);
             Kit.Assign(panelFields, "surface", screen.GetComponent<Renderer>());
             Kit.Assign(panelFields, "leftBeam", leftBeam);
             Kit.Assign(panelFields, "rightBeam", rightBeam);
             panelFields.ApplyModifiedPropertiesWithoutUndo();
         }
 
-        static Transform BuildHand(string name, Transform rig, float side, Mesh cuff, Material leather, Material strap, Material beamPaint, out Transform beam)
+        static Transform BuildHand(string name, Transform rig, float side, Material leather, Material beamPaint, out Transform beam)
         {
             Transform hand = Kit.Group(name, rig, new Vector3(side * -0.2f, 1.3f, 0.3f));
-            BoxerBuilder.BuildGlove("Glove", hand, new Vector3(0f, 0f, 0.03f), side, cuff, leather, strap);
+            BoxerBuilder.BuildGlove("Glove", hand, new Vector3(0f, 0f, 0.03f), side, leather);
             beam = Kit.Group("Beam", hand);
             Kit.Shape("Line", PrimitiveType.Cube, beam, new Vector3(0f, 0f, 0.5f), new Vector3(0.004f, 0.004f, 1f), beamPaint);
             return hand;

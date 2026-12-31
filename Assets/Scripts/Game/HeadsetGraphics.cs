@@ -12,7 +12,11 @@ namespace SlipTrainer
         {
             GameObject hall = GameObject.Find("Hall");
             if (hall != null)
+            {
                 foreach (Transform part in hall.GetComponentsInChildren<Transform>()) part.gameObject.layer = HallLayer;
+                Transform beams = hall.transform.Find("Beams");
+                if (beams != null) beams.gameObject.SetActive(false);
+            }
 
             foreach (Light light in Object.FindObjectsByType<Light>())
             {

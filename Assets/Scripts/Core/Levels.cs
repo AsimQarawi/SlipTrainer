@@ -20,7 +20,7 @@ namespace SlipTrainer
         public const int PunchesPerRound = 20;
         public const int CleanDodgesToPass = 16;
 
-        // Change the speeds here.
+        // Change the speeds here. Each one works with every boxer.
         public static readonly Level[] All =
         {
             new Level("Beginner", 1.5f),
