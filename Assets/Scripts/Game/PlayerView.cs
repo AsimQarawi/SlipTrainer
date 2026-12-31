@@ -1,0 +1,54 @@
+using UnityEngine;
+
+namespace SlipTrainer
+{
+    /// <summary>The player's head: moves the camera for each dodge and jolts it on a hit.</summary>
+    public class PlayerView : MonoBehaviour
+    {
+        const float DodgeSeconds = 0.06f;
+
+        Vector3 home;
+        Quaternion homeRotation;
+        Vector3 offset;
+        Vector3 velocity;
+        float tilt;
+        float tiltVelocity;
+        float pitch;
+        float pitchVelocity;
+        float jolt;
+
+        public Dodge Dodge { get; set; }
+
+        void Awake()
+        {
+            home = transform.position;
+            homeRotation = transform.rotation;
+        }
+
+        public void TakeHit() => jolt = 1f;
+
+        void LateUpdate()
+        {
+            Vector3 targetOffset;
+            float targetTilt = 0f;
+            float targetPitch = 0f;
+            switch (Dodge)
+            {
+                case Dodge.SlipLeft: targetOffset = new Vector3(-0.42f, -0.08f, 0f); targetTilt = 12f; break;
+                case Dodge.SlipRight: targetOffset = new Vector3(0.42f, -0.08f, 0f); targetTilt = -12f; break;
+                case Dodge.RollUnder: targetOffset = new Vector3(0f, -0.45f, 0f); targetPitch = -14f; break; // eyes up on the punch
+                case Dodge.LeanBack: targetOffset = new Vector3(0f, 0.02f, -0.5f); break;
+                default: targetOffset = Vector3.zero; break;
+            }
+
+            float smooth = Dodge == Dodge.None ? 0.14f : DodgeSeconds;
+            offset = Vector3.SmoothDamp(offset, targetOffset, ref velocity, smooth);
+            tilt = Mathf.SmoothDamp(tilt, targetTilt, ref tiltVelocity, smooth);
+            pitch = Mathf.SmoothDamp(pitch, targetPitch, ref pitchVelocity, smooth);
+            jolt = Mathf.MoveTowards(jolt, 0f, Time.deltaTime * 3f);
+
+            transform.position = home + offset;
+            transform.rotation = homeRotation * Quaternion.Euler(pitch - 14f * jolt * jolt, 0f, tilt);
+        }
+    }
+}

@@ -1,0 +1,19 @@
+[Ll]ibrary/
+[Tt]emp/
+[Oo]bj/
+[Ll]ogs/
+[Uu]ser[Ss]ettings/
+[Bb]uild/
+*.csproj
+*.sln
+*.slnx
+
+# Android SDK installer downloads (multi-GB, not source)
+/AndroidSetup/downloads/
+
+# Stray nested copy of the project (not the active Unity project)
+/SlipTrainer/
+
+# Built binaries
+*.apk
+*.aab

@@ -1,0 +1,1 @@
+{ "name": "SlipTrainer.Game", "rootNamespace": "SlipTrainer", "references": ["SlipTrainer.Core", "Unity.InputSystem", "Unity.XR.Management"] }

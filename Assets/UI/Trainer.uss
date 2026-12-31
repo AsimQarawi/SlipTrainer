@@ -1,0 +1,108 @@
+/* Main colours: gold #FFC83D, green #4ADE80, red #FF6B5E, panels rgba(12, 16, 28, x). */
+.root { flex-grow: 1; color: #FFFFFF; font-size: 18px; }
+.root Label { padding: 0; margin: 0; color: #FFFFFF; }
+.edge { position: absolute; left: 0; right: 0; top: 0; bottom: 0; -unity-background-scale-mode: stretch-to-fill; opacity: 0; }
+.screen { position: absolute; left: 0; right: 0; top: 0; bottom: 0; align-items: center; justify-content: center; background-color: rgba(5, 8, 16, 0.86); }
+.root .good { color: #4ADE80; }
+.root .bad { color: #FF6B5E; }
+
+.button { margin: 0; padding: 0; border-width: 2px; border-color: rgba(255, 255, 255, 0.14); border-radius: 12px; background-color: rgb(28, 36, 58); color: #FFFFFF; transition-property: background-color, border-color, scale; transition-duration: 0.12s; }
+.button:hover { background-color: rgb(44, 56, 88); scale: 1.02 1.02; }
+.button:focus { border-color: #FFC83D; }
+.button:active { scale: 0.98 0.98; }
+.button:disabled { opacity: 0.7; background-color: rgb(16, 21, 36); }
+
+.menu { width: 900px; align-items: stretch; }
+.root .logo { font-size: 64px; -unity-font-style: bold; letter-spacing: 6px; color: #FFC83D; -unity-text-align: middle-center; }
+.root .subtitle { font-size: 20px; color: #C9D2E6; -unity-text-align: middle-center; margin-bottom: 22px; white-space: normal; }
+.root .section { font-size: 15px; -unity-font-style: bold; letter-spacing: 4px; color: #8FA0C4; margin-top: 20px; margin-bottom: 8px; }
+.root .note { font-size: 16px; color: #A9B6D3; margin-top: 10px; -unity-text-align: middle-center; }
+
+.learn { flex-direction: row; align-items: center; justify-content: space-between; padding: 16px 22px; }
+.learn__text { align-items: flex-start; }
+.root .learn__title { font-size: 26px; -unity-font-style: bold; }
+.root .learn__detail { font-size: 17px; color: #C9D2E6; margin-top: 2px; }
+.root .tag { font-size: 14px; -unity-font-style: bold; color: #1A1405; background-color: #FFC83D; border-radius: 14px; padding: 6px 14px; }
+.root .tag--quiet { color: #4ADE80; background-color: rgba(74, 222, 128, 0.16); }
+
+.levels { flex-direction: row; justify-content: space-between; }
+.level { width: 213px; padding: 14px 16px; align-items: stretch; }
+.root .level__name { font-size: 20px; -unity-font-style: bold; -unity-text-align: middle-left; }
+.root .level__speed { font-size: 36px; -unity-font-style: bold; color: #FFC83D; -unity-text-align: middle-left; }
+.root .level__unit { font-size: 15px; color: #A9B6D3; margin-top: -4px; margin-bottom: 10px; -unity-text-align: middle-left; }
+.root .level__best { font-size: 15px; color: #C9D2E6; margin-top: 6px; -unity-text-align: middle-left; }
+.bar { height: 8px; border-radius: 4px; background-color: rgba(255, 255, 255, 0.14); overflow: hidden; }
+.bar__fill { height: 100%; border-radius: 4px; background-color: #4ADE80; }
+.bar__fill--weak { background-color: #FF6B5E; }
+
+.legend { flex-direction: row; justify-content: center; margin-top: 24px; }
+.legend__item { flex-direction: row; align-items: center; margin: 0 16px; }
+.root .legend__label { font-size: 17px; margin-left: 10px; }
+
+.keycap { width: 40px; height: 40px; border-radius: 8px; align-items: center; justify-content: center; background-color: rgb(236, 240, 248); border-bottom-width: 5px; border-bottom-color: rgb(150, 162, 188); }
+.keycap__arrow { width: 20px; height: 20px; color: rgb(22, 28, 46); }
+
+.play { position: absolute; left: 0; right: 0; top: 0; bottom: 0; align-items: center; }
+.top { flex-direction: row; align-items: center; justify-content: space-between; align-self: stretch; height: 48px; padding: 0 24px; background-color: rgba(12, 16, 28, 0.66); }
+.root .top__title { width: 180px; font-size: 21px; -unity-font-style: bold; }
+.root .top__streak { width: 180px; font-size: 20px; -unity-font-style: bold; color: #FFC83D; -unity-text-align: middle-right; }
+.pips { flex-direction: row; align-items: center; }
+.pip { width: 16px; height: 16px; border-radius: 8px; margin: 0 4px; background-color: rgba(255, 255, 255, 0.2); border-width: 2px; border-color: rgba(0, 0, 0, 0); }
+.pip--now { border-color: #FFFFFF; }
+.pip--good { background-color: #4ADE80; }
+.pip--bad { background-color: #FF6B5E; }
+
+.card { width: 640px; margin-top: 10px; padding: 8px 20px 10px 20px; border-radius: 12px; border-top-width: 4px; border-top-color: #FFC83D; background-color: rgba(12, 16, 28, 0.88); align-items: center; opacity: 0; translate: 0 -12px; transition-property: opacity, translate; transition-duration: 0.12s; }
+.card--open { opacity: 1; translate: 0 0; }
+.root .card__title { font-size: 32px; -unity-font-style: bold; }
+.root .card__text { font-size: 18px; color: #DCE3F2; -unity-text-align: middle-center; white-space: normal; }
+.root .card__action { font-size: 19px; -unity-font-style: bold; margin-top: 2px; color: #FFC83D; -unity-text-align: middle-center; white-space: normal; }
+.card--good { border-top-color: #4ADE80; }
+.root .card--good .card__title { color: #4ADE80; }
+.card--bad { border-top-color: #FF6B5E; }
+.root .card--bad .card__title, .root .card--bad .card__action { color: #FF8F84; }
+
+.root .countdown { position: absolute; left: 0; right: 0; top: 160px; font-size: 190px; -unity-font-style: bold; color: #FFC83D; -unity-text-align: middle-center; -unity-text-outline-width: 2px; -unity-text-outline-color: rgb(12, 16, 28); }
+
+.keys { position: absolute; bottom: 14px; flex-direction: row; }
+.key { flex-direction: row; align-items: center; margin: 0 6px; padding: 7px 16px 7px 8px; border-radius: 12px; border-width: 2px; border-color: rgba(255, 255, 255, 0.1); background-color: rgba(12, 16, 28, 0.88); transition-property: scale, background-color; transition-duration: 0.08s; }
+.root .key__label { font-size: 17px; margin-left: 10px; }
+.key--hint { border-color: #FFC83D; background-color: rgba(120, 88, 14, 0.92); scale: 1.08 1.08; }
+.key--pressed { background-color: rgb(60, 84, 140); scale: 0.94 0.94; }
+.root .hint { position: absolute; right: 24px; bottom: 26px; font-size: 16px; color: #C9D2E6; }
+
+.dialog { width: 380px; padding: 26px 30px; border-radius: 18px; background-color: rgba(14, 19, 34, 0.96); align-items: stretch; }
+.dialog--wide { width: 640px; }
+.root .dialog__title { font-size: 38px; -unity-font-style: bold; -unity-text-align: middle-center; margin-bottom: 14px; }
+.dialog .section { margin-top: 0; -unity-text-align: middle-center; }
+.root .score { font-size: 72px; -unity-font-style: bold; -unity-text-align: middle-center; margin-top: -12px; }
+.root .verdict { font-size: 22px; -unity-text-align: middle-center; margin-top: -8px; margin-bottom: 14px; }
+.stats { flex-direction: row; justify-content: space-between; margin-bottom: 14px; }
+.stat { width: 184px; padding: 8px; border-radius: 10px; background-color: rgba(255, 255, 255, 0.07); align-items: center; }
+.root .stat__value { font-size: 25px; -unity-font-style: bold; }
+.root .stat__label { font-size: 15px; color: #A9B6D3; }
+.punch { flex-direction: row; align-items: center; height: 27px; }
+.root .punch__name { width: 120px; font-size: 17px; }
+.punch__bar { flex-grow: 1; }
+.root .punch__score { width: 64px; font-size: 17px; -unity-text-align: middle-right; }
+.root .tip { font-size: 17px; color: #FFC83D; -unity-text-align: middle-center; white-space: normal; margin-top: 10px; margin-bottom: 16px; }
+.choices { flex-direction: row; justify-content: center; }
+.choice { height: 50px; font-size: 19px; -unity-font-style: bold; margin-bottom: 10px; }
+.choices .choice { flex-grow: 1; flex-basis: 0; margin: 0 5px; }
+.choice--primary { background-color: #FFC83D; color: #1A1405; }
+.choice--primary:hover { background-color: #FFD978; }
+.choice--primary:focus { border-color: #FFFFFF; }
+
+/* VR: everything sits in the top half of the floating screen, above the opponent's head. */
+.vr .edge { display: none; }
+.vr .keys { top: 186px; bottom: auto; }
+.root.vr .countdown { top: 40px; font-size: 130px; }
+.root.vr .hint { right: 0; left: 0; bottom: auto; top: 250px; -unity-text-align: middle-center; }
+.vr .card { width: 900px; }
+.root.vr .card__title { font-size: 44px; }
+.root.vr .card__text { font-size: 26px; }
+.root.vr .card__action { font-size: 28px; }
+.vr .keys { top: 214px; }
+.root.vr .key__label { font-size: 23px; }
+.root.vr .hint { top: 278px; font-size: 20px; }
+.root.vr .top__title, .root.vr .top__streak { font-size: 26px; }

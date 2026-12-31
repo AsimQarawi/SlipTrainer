@@ -1,0 +1,13 @@
+{
+  "dependencies": {
+    "com.unity.inputsystem": "6.7.0",
+    "com.unity.test-framework": "1.9.0",
+    "com.unity.xr.management": "6.0.0",
+    "com.unity.xr.openxr": "1.19.0",
+    "com.unity.modules.imageconversion": "1.0.0",
+    "com.unity.modules.physics": "1.0.0",
+    "com.unity.modules.screencapture": "1.0.0",
+    "com.unity.modules.uielements": "1.0.0",
+    "com.unity.modules.xr": "1.0.0"
+  }
+}
