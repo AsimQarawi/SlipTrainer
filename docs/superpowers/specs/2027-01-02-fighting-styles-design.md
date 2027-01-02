@@ -1,4 +1,4 @@
-# Fighting styles: design (waiting for approval, 2027-01-02)
+# Fighting styles: design (approved and built, 2027-01-02)
 
 **Why:** all six boxers share one stance, guard, bounce and way of stepping, so a beginner and a pro look the same. You should be able to tell them apart before the first punch.
 

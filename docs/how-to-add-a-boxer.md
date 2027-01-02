@@ -11,6 +11,7 @@ Every boxer is one file in `Assets/Boxers`. The game lists all of them in **Trai
 | Group | What it sets |
 |---|---|
 | Who they are | Name, a short label, a description, difficulty dots, 3D body, height |
+| Movement | **Skill** (0 beginner, 1 pro) sets stance, balance and footwork, **energy** how much they bounce, **guard** where they hold their hands |
 | Speed | How fast punches land, how fast they walk, the rest between attacks |
 | Power | Health one clean punch takes, how soon they get up |
 | Distance | Whether they stay outside your reach or come inside it |

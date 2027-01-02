@@ -14,7 +14,7 @@ Use this list when you make or buy a new body. To put it in the game, see [how-t
 
 These are this project's own targets, set well inside what Quest 3 can draw. Meta suggests 1.3 to 1.8 million triangles for the whole screen.
 
-The headset build currently uses only 2 joints for each point of the skin, even if the model has 4.
+The game uses up to 4 joints for each point of the skin, also on the headset.
 
 ## The file
 
@@ -38,7 +38,9 @@ The model must be rigged for a person, with these joints (Mixamo and Meshy names
 - Left and right: Shoulder, UpperArm, LowerArm, Hand
 - Left and right: UpperLeg, LowerLeg, Foot, Toes
 
-Fingers and face joints are not needed. The game does not move forearm twist joints yet.
+Fingers and face joints are not needed.
+
+The arms bend better with these extra joints, for Left and Right: ShoulderHalf, ElbowHalf and ForearmTwist. They are optional. `Tools/repair_body.py` shows how our own bodies got them, in Blender.
 
 ## Settings for a 3D generator
 

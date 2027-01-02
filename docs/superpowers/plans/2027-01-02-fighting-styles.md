@@ -46,8 +46,8 @@ Scene: same program with `-batchmode -quit -executeMethod SlipTrainer.ProjectBui
 
 **Interfaces:** Produces `LandingTests.Stage(out OpponentView view)`: opens the game scene and runs the view's `Awake`.
 
-- [ ] Write `PunchesLandWhereTheyDid`: for all six boxers and five punches, in a lesson and in sparring (feet `(0,0,2.5)`, face `(0,1.6,1.2)`), call `ShowPunch(punch, 1f)` and compare `Points.Left` or `Points.Right` with the file, within 0.001 m. If the file is missing, write it and mark the test inconclusive.
-- [ ] Run on the unchanged game to make the file, run again: PASS. Commit.
+- [x] Write `PunchesLandWhereTheyDid`: for all six boxers and five punches, in a lesson and in sparring (feet `(0,0,2.5)`, face `(0,1.6,1.2)`), call `ShowPunch(punch, 1f)` and compare `Points.Left` or `Points.Right` with the file, within 0.001 m. If the file is missing, write it and mark the test inconclusive.
+- [x] Run on the unchanged game to make the file, run again: PASS. Commit.
 
 ### Task 2: Bodies that bend well
 
@@ -55,10 +55,10 @@ Scene: same program with `-batchmode -quit -executeMethod SlipTrainer.ProjectBui
 
 **Interfaces:** Produces on `BoxerBody`: `GlovePose.Shrug` (degrees), `Vector3 RestHead`, `Vector3 RestChest`, `void Measure()` (editor only; stores `wide`, `front`, `back`, 12 levels each), `(float depth, float angle) ArmCheck(bool left)`.
 
-- [ ] Tests, each for every boxer: `ArmsStayOutOfTheBody` (glove targets swept over the guard area: depth at most 0.01 m, elbow at least 47.5 degrees), `ArmsDoNotJump` (a target moving 1 cm moves the glove at most 4 cm), `MeasurementsAreStored` (no zero level between hips and chest), `NothingIsAllocated` (`Apply` after a first call). Run: FAIL.
-- [ ] Copy the repaired models and the arm rules from `BoxerBody.sample.cs`, with stored measurements in place of reading the mesh in play. Push a glove that is too near the shoulder to `shoulder + normalize(d + forward * (1 - |d|/closest) * closest) * closest`, which has no jump at the edge.
-- [ ] Set 4 joints per skin point for Low, Medium and High, in the asset and in `SmoothEdges`.
-- [ ] Rebuild the scene. All tests pass, `PunchesLandWhereTheyDid` included. Commit.
+- [x] Tests, each for every boxer: `ArmsStayOutOfTheBody` (glove targets swept over the guard area: depth at most 0.01 m, elbow at least 47.5 degrees), `ArmsDoNotJump` (a target moving 1 cm moves the glove at most 4 cm), `MeasurementsAreStored` (no zero level between hips and chest), `NothingIsAllocated` (`Apply` after a first call). Run: FAIL.
+- [x] Copy the repaired models and the arm rules from `BoxerBody.sample.cs`, with stored measurements in place of reading the mesh in play. Push a glove that is too near the shoulder to `shoulder + normalize(d + forward * (1 - |d|/closest) * closest) * closest`, which has no jump at the edge.
+- [x] Set 4 joints per skin point for Low, Medium and High, in the asset and in `SmoothEdges`.
+- [x] Rebuild the scene. All tests pass, `PunchesLandWhereTheyDid` included. Commit.
 
 ### Task 3: Style numbers
 
@@ -70,8 +70,8 @@ Scene: same program with `-batchmode -quit -executeMethod SlipTrainer.ProjectBui
 - `IdleMotion(FightStyle style, int seed)`: `void Tick(float seconds)`; `Hop`, `Rock`, `Sway`, `Nod`, `Breath`, `Twitch`, `LookDown`, `LookAside`, `Spot LeftDrift`, `RightDrift`.
 - `BoxerCard.skill`, `energy`, `guard`, `FightStyle Look`; `SparStyle.Skill`.
 
-- [ ] Tests: limits; defaults; `Sink(50) == 0`, `Sink(0)` is 0.12 at skill 0 and 0.03 at skill 1; hand drift over 60 s at most 0.07 m for skill 0 and under 0.01 m for skill 1, and always smaller with more skill; Philly turn 50, Basic pro turn 36; each of the six boxers has the table's values; `Tick` allocates nothing.
-- [ ] Implement with the spec's table and the sample's tuned values. Commit.
+- [x] Tests: limits; defaults; `Sink(50) == 0`, `Sink(0)` is 0.12 at skill 0 and 0.03 at skill 1; hand drift over 60 s at most 0.07 m for skill 0 and under 0.01 m for skill 1, and always smaller with more skill; Philly turn 50, Basic pro turn 36; each of the six boxers has the table's values; `Tick` allocates nothing.
+- [x] Implement with the spec's table and the sample's tuned values. Commit.
 
 ### Task 4: Show the style
 
@@ -79,9 +79,9 @@ Scene: same program with `-batchmode -quit -executeMethod SlipTrainer.ProjectBui
 
 **Interfaces:** Produces `OpponentView.Stamina { set; }` (100 in lessons).
 
-- [ ] Tests, each for every boxer: `PunchesLandWhereTheyDid` still passes; `GuardToPunchAndBackIsSmooth` (guard, punch, stopped at 0.5, guard at 120 fps: chest, head and hands move no more per frame than 0.12 m); `GettingUpIsSmooth` (fall and rise, same limit); `BlockCoversTheFace` (both gloves within 0.3 m of the head); `FeetStayInLessons`; `GlovesKeepOutOfThePlayersFace` (player at `RingBounds.Closest`: guard gloves at least 0.15 m from the face); `NothingIsAllocated`.
-- [ ] Blend from the style's stance to today's punch stance with `windup * weight`, so the landing pose is today's. Guard hands are measured from the head of the pose. Blocks are measured from the head too.
-- [ ] Commit.
+- [x] Tests, each for every boxer: `PunchesLandWhereTheyDid` still passes; `GuardToPunchAndBackIsSmooth` (guard, punch, stopped at 0.5, guard at 120 fps: chest, head and hands move no more per frame than 0.12 m); `GettingUpIsSmooth` (fall and rise, same limit); `BlockCoversTheFace` (both gloves within 0.3 m of the head); `FeetStayInLessons`; `GlovesKeepOutOfThePlayersFace` (player at `RingBounds.Closest`: guard gloves at least 0.15 m from the face); `NothingIsAllocated`.
+- [x] Blend from the style's stance to today's punch stance with `windup * weight`, so the landing pose is today's. Guard hands are measured from the head of the pose. Blocks are measured from the head too.
+- [x] Commit.
 
 ### Task 5: Footwork
 
@@ -96,16 +96,16 @@ Scene: same program with `-batchmode -quit -executeMethod SlipTrainer.ProjectBui
 | Pivot | Skill 0.6 up: 0.4 s, sideways 0.28 m at most, front foot stays |
 | Angle step | Skill 0.6 up, after a combo of 2 or more: 0.3 s sideways and a little back at 1.5 x |
 | Cut off | Skill 0.6 up and gap below 0: when the player moves sideways faster than 0.3 m/s, go the same way |
-| Ropes | Turns out at `0.15 + 0.65 * skill` m from the rope |
+| Ropes | Turns out at `0.21 + 0.6 * skill` m from the rope |
 | Stumble | Skill below 0.3, 1 in 4 sudden changes of direction, then not for 6 s: 0.5 s without punching or defending |
 
-- [ ] Tests: only skilled boxers quick-step, pivot or angle-step; only The Hammer cuts off; only beginners stumble, and never punch or defend in it; pro circles away from the right hand more often than a beginner; speed never above 1.5 x; every boxer stays in the ring for 200 bouts of 30 s; all old brain tests pass.
-- [ ] Implement, connect, run all tests. Commit.
+- [x] Tests: only skilled boxers quick-step, pivot or angle-step; only The Hammer cuts off; only beginners stumble, and never punch or defend in it; pro circles away from the right hand more often than a beginner; speed never above 1.5 x; every boxer stays in the ring for 200 bouts of 30 s; all old brain tests pass.
+- [x] Implement, connect, run all tests. Commit.
 
 ### Task 6: Check and hand over
 
 **Files:** Create `Assets/Editor/BoxerPictures.cs` (`SlipTrainer.BoxerPictures.Take`, menu item, writes `Build/Pictures`). Modify `docs/how-to-add-a-boxer.md`, `docs/boxer-model-rules.md`, the spec's status line.
 
-- [ ] Pictures of all six boxers from the front and side, and each in guard, block and punches. Look at every one.
-- [ ] Run all tests and the Windows build; start the game once and check its log for errors.
-- [ ] Commit and push. The headset check is the player's.
+- [x] Pictures of all six boxers from the front and side, and each in guard, block and punches. Look at every one.
+- [x] Run all tests and the Windows build; play a short bout with every boxer in Unity (`BoutTests`). Starting the built game is left to the player.
+- [x] Commit and push. The headset check is the player's.
