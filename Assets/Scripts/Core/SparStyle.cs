@@ -31,6 +31,9 @@ namespace SlipTrainer
         /// <summary>The count at which they get up.</summary>
         public int RiseAt { get; set; } = 8;
 
+        /// <summary>0 is a beginner, 1 is a pro. Sets which footwork they know.</summary>
+        public float Skill { get; set; } = 0.5f;
+
         /// <summary>Empty ones are left out. There is always at least one.</summary>
         public IReadOnlyList<Combo> Combos
         {

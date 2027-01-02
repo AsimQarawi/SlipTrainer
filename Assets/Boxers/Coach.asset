@@ -18,6 +18,9 @@ MonoBehaviour:
   difficulty: 1
   body: Coach
   height: 0
+  skill: 0.6
+  energy: 0.1
+  guard: 0
   punchSeconds: 1
   walkSpeed: 0.6
   rest: {x: 2, y: 3.5}

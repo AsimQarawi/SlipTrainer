@@ -18,6 +18,9 @@ MonoBehaviour:
   difficulty: 5
   body: Hammer
   height: 1.78
+  skill: 0.9
+  energy: 0.6
+  guard: 2
   punchSeconds: 0.45
   walkSpeed: 1.3
   rest: {x: 0.5, y: 1.4}

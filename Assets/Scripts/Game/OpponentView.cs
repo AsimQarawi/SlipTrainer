@@ -14,14 +14,14 @@ namespace SlipTrainer
         const float WindupShare = 0.35f;
         const float LungeDistance = 0.42f;
         const float RetractSeconds = 0.35f;
-        const float StanceTurn = 22f;
-        const float KneeBend = 0.075f;
+        /// <summary>The stance that punches are thrown from, and how far each boxer leaves their own for it.</summary>
+        const float PunchTurn = 22f, PunchPitch = -4f, PunchKnee = 0.075f, ShareOfPunchStance = 0.7f;
+        /// <summary>Seconds a stumble shows, and metres that resting gloves keep from the middle of the face they look at.</summary>
+        const float StumbleSeconds = 0.6f, FaceRoom = 0.22f;
         static readonly Vector3 Target = new Vector3(0f, 1.55f, 0.24f);
         /// <summary>In sparring a punch really touches the face.</summary>
         static readonly Vector3 HitTarget = new Vector3(0f, 1.57f, 0.02f);
         static readonly Vector3 LessonFace = new Vector3(0f, 1.6f, 0f);
-        static readonly Vector3 FrontFoot = new Vector3(0.17f, 0f, -0.2f);
-        static readonly Vector3 BackFoot = new Vector3(-0.19f, 0f, 0.26f);
 
         [Tooltip("Filled in by Slip Trainer > Rebuild Scene, from Assets/Boxers")]
         [SerializeField] BoxerCard[] boxers;
@@ -35,6 +35,16 @@ namespace SlipTrainer
         Vector3 aimVelocity;
         float retract = 1f;
         PunchType lastPunch;
+
+        // How the boxer on show stands and idles.
+        FightStyle[] styles;
+        IdleMotion[] motions;
+        FightStyle style;
+        IdleMotion motion;
+        Vector3 frontSpot, backSpot;
+        /// <summary>0 at a distance, 1 when close enough to trade punches.</summary>
+        Ease close;
+        float stumbled = StumbleSeconds;
 
         // Sparring only: where the opponent stands in the ring, and what they are doing.
         bool sparring;
@@ -53,6 +63,9 @@ namespace SlipTrainer
         void Awake()
         {
             home = transform.position;
+            styles = Array.ConvertAll(boxers, boxer => boxer.Look);
+            motions = new IdleMotion[boxers.Length];
+            for (int i = 0; i < boxers.Length; i++) motions[i] = new IdleMotion(styles[i], i);
             Show(boxers[0]);
         }
 
@@ -62,14 +75,23 @@ namespace SlipTrainer
         /// <summary>Where the opponent stands between bouts.</summary>
         public Vector3 Home => home;
         public BoxerCard Shown { get; private set; }
+        /// <summary>0 to 100. Tired boxers let their hands sink.</summary>
+        public float Stamina { get; set; } = 100f;
 
         /// <summary>Changes who the player is training with.</summary>
         public void Show(BoxerCard boxer)
         {
             Shown = boxer;
-            body = bodies[Array.IndexOf(boxers, boxer)];
+            int index = Array.IndexOf(boxers, boxer);
+            body = bodies[index];
+            style = styles[index];
+            motion = motions[index];
+            frontSpot = At(style.FrontFoot);
+            backSpot = At(style.BackFoot);
             foreach (BoxerBody other in bodies) other.gameObject.SetActive(other == body);
         }
+
+        static Vector3 At(Spot spot) => new Vector3(spot.X, spot.Y, spot.Z);
 
         /// <summary>Where a punch could touch the opponent, as last drawn.</summary>
         public BodyPoints Points => body.Points;
@@ -83,8 +105,8 @@ namespace SlipTrainer
             sparring = true;
             place = feet;
             heading = Quaternion.Euler(0f, turn, 0f);
-            front.Plant(feet + heading * FrontFoot);
-            back.Plant(feet + heading * BackFoot);
+            front.Plant(feet + heading * frontSpot);
+            back.Plant(feet + heading * backSpot);
             retract = reached = 1f;
             target = feet + heading * (LessonFace - home);
             aim = aimVelocity = Vector3.zero;
@@ -95,6 +117,8 @@ namespace SlipTrainer
         {
             block = slip = fall = new Ease(0f);
             flinch = 0f;
+            stumbled = StumbleSeconds;
+            Stamina = 100f;
             hitTurn = hitSpeed = speed = Vector3.zero;
             weightOnFeet.Stand(place);
         }
@@ -109,21 +133,34 @@ namespace SlipTrainer
             transform.SetPositionAndRotation(home, Quaternion.identity);
         }
 
-        /// <summary>Moves the opponent, with real steps. Call before drawing the punch or guard.</summary>
-        public void Walk(Vector3 feet, float turn, float deltaSeconds)
+        /// <summary>Moves the opponent, with real steps. Call before drawing the punch or guard. In a pivot the front foot stays down.</summary>
+        public void Walk(Vector3 feet, float turn, float deltaSeconds, bool pivot = false)
         {
             speed = deltaSeconds > 0f ? (feet - place) / deltaSeconds : Vector3.zero;
             place = feet;
             heading = Quaternion.Euler(0f, turn, 0f);
             // A push step: the foot on the side they are going to leads, and the other one follows.
-            bool frontLeads = Vector3.Dot(speed, heading * (FrontFoot - BackFoot)) >= 0f;
+            Vector3 apart = frontSpot - backSpot, way = Quaternion.Inverse(heading) * speed;
+            bool frontLeads = Vector3.Dot(way, apart) >= 0f;
+            // A beginner going sideways starts with the wrong foot, so the feet cross.
+            if (style.Skill < 0.3f && Mathf.Abs(way.x) > 0.1f && Mathf.Abs(way.x) > Mathf.Abs(way.z)) frontLeads = !frontLeads;
             (Foot lead, Foot trail) = frontLeads ? (front, back) : (back, front);
-            lead.Follow(place + heading * (frontLeads ? FrontFoot : BackFoot), speed, !trail.Moving, deltaSeconds);
-            trail.Follow(place + heading * (frontLeads ? BackFoot : FrontFoot), speed, !lead.Moving, deltaSeconds);
-            weightOnFeet.Move(place, heading, speed, front, back, deltaSeconds);
+            Step(lead, !trail.Moving, pivot, deltaSeconds);
+            Step(trail, !lead.Moving, pivot, deltaSeconds);
+            weightOnFeet.Move(place, place + heading * (frontSpot + backSpot) * 0.5f, speed, front, back, deltaSeconds);
             flinch = Mathf.MoveTowards(flinch, 0f, deltaSeconds * 4f);
             hitTurn = Vector3.SmoothDamp(hitTurn, flinchTurn * (flinch * flinch), ref hitSpeed, 0.035f, Mathf.Infinity, deltaSeconds);
+            stumbled = Mathf.Min(StumbleSeconds, stumbled + deltaSeconds);
         }
+
+        void Step(Foot foot, bool mayStep, bool pivot, float deltaSeconds)
+        {
+            if (pivot && foot == front && !foot.Moving) return;
+            foot.Follow(place + heading * (foot == front ? frontSpot : backSpot), speed, mayStep, style.Good, deltaSeconds);
+        }
+
+        /// <summary>They lose their balance for a moment.</summary>
+        public void Stumble() => stumbled = 0f;
 
         /// <summary>Where the opponent aims: the middle of the player's face.</summary>
         public void AimAt(Vector3 face) => target = face;
@@ -154,14 +191,14 @@ namespace SlipTrainer
         /// <summary>How far the player's head is from its usual place. The opponent moves to match between punches.</summary>
         public void Follow(Vector3 headOffset) => aimGoal = Vector3.ClampMagnitude(headOffset, 0.6f);
 
-        public void ShowPunch(PunchType punch, float progress)
+        public void ShowPunch(PunchType punch, float progress, float deltaSeconds)
         {
             lastPunch = punch;
             retract = 0f;
             reached = 1f;
             // Their own feet may still be moving, so the aim is worked out again every frame.
             if (sparring) aim = ToLesson(target) - LessonFace;
-            Pose(punch, progress, 1f);
+            Pose(punch, progress, 1f, deltaSeconds);
         }
 
         /// <summary>Call every frame between punches: pulls the hand back, then idles.</summary>
@@ -169,10 +206,10 @@ namespace SlipTrainer
         {
             if (deltaSeconds > 0f) aim = Vector3.SmoothDamp(aim, sparring ? ToLesson(target) - LessonFace : aimGoal, ref aimVelocity, sparring ? 0.1f : 0.18f, Mathf.Infinity, deltaSeconds);
             retract = Mathf.Min(1f, retract + deltaSeconds / RetractSeconds);
-            Pose(lastPunch, reached, 1f - Mathf.SmoothStep(0f, 1f, retract));
+            Pose(lastPunch, reached, 1f - Mathf.SmoothStep(0f, 1f, retract), deltaSeconds);
         }
 
-        void Pose(PunchType punch, float progress, float weight)
+        void Pose(PunchType punch, float progress, float weight, float deltaSeconds)
         {
             float windup = Mathf.SmoothStep(0f, 1f, progress / WindupShare);
             float strike = Mathf.Clamp01((progress - WindupShare) / (1f - WindupShare));
@@ -182,90 +219,121 @@ namespace SlipTrainer
             bool hook = punch == PunchType.LeftHook || punch == PunchType.RightHook;
             bool straight = punch == PunchType.Jab || punch == PunchType.Cross;
             float side = leftHand ? 1f : -1f;
-            float idle = loose.To(1f - weight, 0.08f, Time.deltaTime);
             float slip = this.slip.Value, block = this.block.Value, fall = Mathf.Clamp01(this.fall.Value);
+            float standing = 1f - fall, good = style.Good;
+            motion.Tick(deltaSeconds, Stamina);
+            float calm = loose.To(1f - weight, 0.08f, deltaSeconds) * standing;
+            // Every punch is thrown from nearly the same stance, whatever the guard.
+            float throwing = windup * weight, squared = Mathf.Max(ShareOfPunchStance * throwing, fall);
 
             Vector3 stand = sparring ? home : home + new Vector3(aim.x, 0f, aim.z);
             // In a lesson the player is always the same distance away; in sparring the step has to fit.
             float distance = stand.z - aim.z;
             float stepIn = sparring ? Mathf.Clamp(distance - 0.88f, 0f, 0.6f) : LungeDistance;
+            float near = close.To(Mathf.InverseLerp(1.5f, 0.85f, distance), 0.15f, deltaSeconds);
 
-            // Body: bounce on the toes between punches, then step in behind the punch.
-            float rhythm = Time.time * 3.4f;
-            float toes = Mathf.Sin(rhythm);
-            float bounce = toes * toes * 0.014f * idle;
-            // Between punches the weight rocks from foot to foot, never twice quite the same.
-            float calm = idle * (1f - fall) * (1f - 0.35f * Mathf.Clamp01(speed.magnitude));
-            float rock = Mathf.Sin(rhythm * 0.5f) * (0.7f + 0.6f * Mathf.PerlinNoise(Time.time * 0.4f, 3f)) * calm;
-            float roll = Mathf.Sin(rhythm * 0.5f - 0.9f) * (0.7f + 0.6f * Mathf.PerlinNoise(Time.time * 0.4f, 8f)) * calm;
+            // Between punches they bounce, and the weight rocks from foot to foot.
+            float hop = motion.Hop * calm, rock = motion.Rock * calm, roll = motion.Roll * calm;
             // In the ring the feet carry the body along. Here that is turned into the lesson's space.
-            float standing = 1f - fall;
-            Vector3 carried = sparring ? Quaternion.Inverse(heading) * weightOnFeet.Hips * standing : Vector3.zero;
-            Vector3 trailing = sparring ? Quaternion.Inverse(heading) * weightOnFeet.Chest * standing : Vector3.zero;
+            Quaternion toLesson = Quaternion.Inverse(heading);
+            Vector3 carried = sparring ? toLesson * weightOnFeet.Hips * standing : Vector3.zero;
+            Vector3 trailing = sparring ? toLesson * weightOnFeet.Chest * standing : Vector3.zero;
+            Vector3 walk = sparring ? toLesson * speed * standing : Vector3.zero;
             float swing = sparring ? weightOnFeet.Swing * standing : 0f;
             float frontUp = sparring ? front.Lift * standing : 0f, backUp = sparring ? back.Lift * standing : 0f;
             float lunge = strike * weight;
-            Vector3 position = stand + carried + new Vector3(0.01f * rock + 0.16f * slip, -0.05f * Mathf.Abs(slip), -0.012f * rock - stepIn * lunge);
+            Vector3 position = stand + carried + new Vector3(0.03f * rock + 0.16f * slip, -0.05f * Mathf.Abs(slip), -stepIn * lunge);
+
+            // Losing balance: tips one way, swings back, arms out.
+            float fallen = Mathf.Pow(Mathf.Sin(stumbled / StumbleSeconds * Mathf.PI), 2f) * standing;
+            float tip = fallen * Mathf.Cos(stumbled * 7f);
 
             // The punching shoulder loads back, then drives forward.
             float turn = punch == PunchType.Jab ? 16f : leftHand ? 40f : 58f;
-            float twist = StanceTurn + side * turn * (strike - 0.3f * windup * (1f - strike)) * weight;
+            float twist = Mathf.Lerp(style.Turn, PunchTurn, squared) + side * turn * (strike - 0.3f * windup * (1f - strike)) * weight;
             float crouch = punch == PunchType.Uppercut ? windup * (1f - strike) * weight : 0f;
 
-            Vector3 breath = new Vector3(0f, Mathf.Sin(Time.time * 2.6f) * 0.006f, 0f);
-            // The chest leans into the walk, arrives after the hips, and rolls with the rhythm.
-            Vector3 walk = sparring ? Quaternion.Inverse(heading) * speed * standing : Vector3.zero;
-            Quaternion lean = Quaternion.Euler(Mathf.Clamp(walk.z * 1.5f + trailing.z * 60f, -4.5f, 4.5f) - 0.9f * roll, 2.6f * roll + 3f * swing, Mathf.Clamp(walk.x * -1.2f - trailing.x * 60f, -3.5f, 3.5f) - 1.8f * roll + 1.8f * swing);
+            // The chest leans into the walk, arrives after the hips, and rolls with the rhythm. A beginner leans too much.
+            float most = Mathf.Lerp(9f, 4.5f, good);
+            Quaternion lean = Quaternion.Euler(
+                Mathf.Clamp(walk.z * Mathf.Lerp(8f, 1.5f, good) + trailing.z * 60f, -most, most) - 0.9f * roll,
+                2.6f * roll + 3f * swing,
+                Mathf.Clamp(walk.x * Mathf.Lerp(-6f, -1.2f, good) - trailing.x * 60f, -most, most) - 1.8f * roll + 1.8f * swing);
+            float pitch = Mathf.Lerp(style.Pitch + style.ClosePitch * near, PunchPitch, squared);
+            float sway = motion.Sway * calm * Mathf.Lerp(0.7f, 1.2f, near);
+            Quaternion upright = Quaternion.Euler(pitch + (motion.Nod + motion.Breath) * calm + 6f * tip, 0f, sway + 13f * tip);
+            Quaternion hit = Quaternion.Euler(hitTurn);
+            // The eyes stay on the player: the head hardly follows the body.
+            float chin = Mathf.Lerp(style.Chin + 0.35f * Mathf.Min(0f, pitch + 10f), PunchPitch, squared) - motion.LookDown * calm - 6f * crouch;
 
-            Vector3 leftGuard = position + new Vector3(0.13f, 1.46f + bounce, -0.36f) + breath;
-            Vector3 rightGuard = position + new Vector3(-0.12f, 1.47f + bounce, -0.24f) - breath;
-            // The hands go where the chest goes, and keep moving a little on their own.
-            Vector3 waist = position + Vector3.up;
-            leftGuard = waist + lean * (leftGuard - waist) + new Vector3(0f, 0.5f, -1f) * (0.008f * Mathf.Sin(rhythm + 0.6f) * calm);
-            rightGuard = waist + lean * (rightGuard - waist) + new Vector3(0f, 0.5f, -1f) * (0.007f * Mathf.Sin(rhythm + 2.4f) * calm);
+            // Feet stay planted: the front one steps in, the back one pushes and drags.
+            float step = Mathf.Sin(Mathf.Clamp01(lunge) * Mathf.PI) * 0.04f, offFloor = Mathf.Max(0f, hop - 0.022f) * 0.7f;
+            Vector3 frontFoot = sparring ? Vector3.Lerp(ToLesson(front.Position), stand + new Vector3(0.2f, 0f, -0.04f), fall) : stand + frontSpot;
+            Vector3 backFoot = sparring ? Vector3.Lerp(ToLesson(back.Position), stand + new Vector3(-0.2f, 0f, -0.04f), fall) : stand + backSpot;
+            Vector3 usual = frontSpot - backSpot, apart = Vector3.ProjectOnPlane(frontFoot - backFoot, Vector3.up);
+            // The hips turn with the feet and dip on the side of the lifted one. In a punch they go first.
+            float feetTurn = Mathf.Clamp(Vector3.SignedAngle(usual, apart, Vector3.up) * 0.5f, -14f, 14f) * standing;
+            float hipsFirst = side * turn * 0.25f * Mathf.Sin(strike * Mathf.PI) * weight;
+            // Wide feet bring the body down, and it rises as it passes over them.
+            float spread = Mathf.Clamp(apart.magnitude - usual.magnitude, 0f, 0.3f) * standing;
+            float knee = Mathf.Lerp(style.Knee + style.CloseKnee * near, PunchKnee, ShareOfPunchStance * throwing) * standing;
+
+            var pose = new BoxerPose
+            {
+                Position = position,
+                HipDrop = knee - hop + 0.03f * lunge + 0.07f * crouch + 0.15f * spread - 0.008f * (frontUp + backUp) + 0.008f * Mathf.Abs(rock) + 0.04f * fallen,
+                Hips = Quaternion.Euler(0f, feetTurn + hipsFirst - 1.2f * roll - 1.5f * swing, 2.5f * (backUp - frontUp) + 0.8f * rock),
+                Chest = Quaternion.Slerp(Quaternion.identity, hit, 0.4f) * lean * Quaternion.Euler(0f, 0f, -18f * slip) * upright
+                    * Quaternion.Euler(-5f * lunge - 8f * crouch, twist + (9f * motion.Twitch + 3f * motion.Rock) * calm, -side * (6f * crouch + 3f * windup * weight)),
+                Head = hit * Quaternion.Slerp(Quaternion.identity, lean, 0.35f) * Quaternion.Euler(chin, motion.LookAside * calm, 0.4f * sway + 6f * tip - side * 5f * windup * weight),
+                Front = new FootPose { Position = frontFoot + new Vector3(0f, step + offFloor, -stepIn * lunge), HeelLift = 20f * frontUp + 300f * hop + 4f * Mathf.Max(0f, -rock), ToeOut = style.FrontToe },
+                Back = new FootPose { Position = backFoot + new Vector3(0f, offFloor, -0.32f / LungeDistance * stepIn * lunge), HeelLift = style.BackHeel * standing + 26f * lunge + 12f * backUp + 300f * hop + 5f * Mathf.Max(0f, rock), ToeOut = style.BackToe }
+            };
+            transform.SetPositionAndRotation(home, Quaternion.identity);
+
+            // The hands rest beside the head, and go with it and with the turning shoulders. The punching hand leaves from there.
+            Vector3 middle = body.HandsFrom(pose);
+            float size = body.RestHead.y / 1.7f, sink = style.Sink(Stamina) + 0.13f * (1f - good) * throwing;
+            Quaternion with = Quaternion.Euler(0f, 0.95f * (twist - Mathf.Lerp(style.Turn, PunchTurn, squared)), 0f);
+            Vector3 leftGuard = middle + with * At(style.LeftHand) * size + At(motion.LeftDrift) * calm + Vector3.down * sink;
+            Vector3 rightGuard = middle + with * At(style.RightHand) * size + At(motion.RightDrift) * calm + Vector3.down * (sink + motion.Forget * calm);
+            leftGuard += new Vector3(0.2f, -0.12f, 0.05f) * fallen + new Vector3(0f, 0.01f, -0.04f) * (motion.Twitch * calm);
+            rightGuard += new Vector3(-0.28f, -0.2f, 0.05f) * fallen;
+            // The better they are, the closer the other hand protects the chin during a punch.
+            float cover = 0.8f * good * throwing;
+            if (!leftHand) leftGuard = Vector3.Lerp(leftGuard, middle + with * (style.Guard == GuardStyle.Philly ? new Vector3(0.14f, -0.42f, -0.3f) : new Vector3(0.12f, -0.07f, -0.22f)) * size, cover);
+            if (leftHand) rightGuard = Vector3.Lerp(rightGuard, middle + with * new Vector3(-0.085f, -0.07f, -0.2f) * size, cover);
             if (sparring)
             {
-                leftGuard = Vector3.Lerp(leftGuard, position + new Vector3(0.075f, 1.6f, -0.3f), block);
-                rightGuard = Vector3.Lerp(rightGuard, position + new Vector3(-0.075f, 1.6f, -0.29f), block);
+                leftGuard = Vector3.Lerp(leftGuard, middle + new Vector3(0.075f, -0.07f, -0.25f) * size, block);
+                rightGuard = Vector3.Lerp(rightGuard, middle + new Vector3(-0.075f, -0.07f, -0.24f) * size, block);
+                // Close up, the gloves must not go through the player's face.
+                leftGuard.z = Mathf.Max(leftGuard.z, aim.z + FaceRoom);
+                rightGuard.z = Mathf.Max(rightGuard.z, aim.z + FaceRoom);
                 leftGuard = Vector3.Lerp(leftGuard, position + new Vector3(0.5f, 1.05f, -0.1f), fall);
                 rightGuard = Vector3.Lerp(rightGuard, position + new Vector3(-0.5f, 1.05f, -0.1f), fall);
             }
             Vector3 guard = leftHand ? leftGuard : rightGuard;
 
             // Elbows hang down in guard and lift to shoulder height for a hook. Straight punches turn the fist over.
+            Vector3 leftElbow = ElbowSide(1f, style.Flare), rightElbow = ElbowSide(-1f, style.Flare);
+            if (style.Guard == GuardStyle.Philly) leftElbow = Vector3.Slerp(leftElbow, new Vector3(0.8f, -0.5f, 0.35f), good * (1f - block));
+            leftElbow = with * leftElbow;
+            rightElbow = with * rightElbow;
+            float shrug = 5f * motion.Twitch * calm;
             var punching = new GlovePose
             {
                 Position = Vector3.Lerp(guard, aim + GlovePath(punch, side, guard - aim, windup, strike, sparring ? distance / home.z : 1f, sparring ? HitTarget : Target), weight),
-                ElbowSide = ElbowSide(side, hook ? windup * weight : 0f),
+                ElbowSide = Vector3.Slerp(leftHand ? leftElbow : rightElbow, ElbowSide(side, hook ? 1f : straight ? 0f : 0.4f), throwing),
+                Shrug = Mathf.Lerp(leftHand ? style.ShrugLeft : style.ShrugRight, 0f, squared),
                 Turn = straight ? 70f * strike * weight : 0f,
                 MustReach = true
             };
-            var guarding = new GlovePose { Position = leftHand ? rightGuard : leftGuard, ElbowSide = ElbowSide(-side, 0f) };
-
-            // Feet stay planted: the front one steps in, the back one pushes and drags.
-            float step = Mathf.Sin(Mathf.Clamp01(lunge) * Mathf.PI) * 0.04f;
-            Vector3 frontFoot = sparring ? Vector3.Lerp(ToLesson(front.Position), stand + new Vector3(0.2f, 0f, -0.04f), fall) : stand + FrontFoot;
-            Vector3 backFoot = sparring ? Vector3.Lerp(ToLesson(back.Position), stand + new Vector3(-0.2f, 0f, -0.04f), fall) : stand + BackFoot;
-            Quaternion hit = Quaternion.Euler(hitTurn);
-            // The hips turn with the feet and dip on the side of the lifted one. In a punch they go first.
-            float feetTurn = Mathf.Clamp(Vector3.SignedAngle(FrontFoot - BackFoot, Vector3.ProjectOnPlane(frontFoot - backFoot, Vector3.up), Vector3.up) * 0.5f, -14f, 14f) * standing;
-            float hipsFirst = side * turn * 0.25f * Mathf.Sin(strike * Mathf.PI) * weight;
-            Quaternion hips = Quaternion.Euler(0f, feetTurn + hipsFirst - 1.2f * roll - 1.5f * swing, 2.5f * (backUp - frontUp) + 0.8f * rock);
-            // Wide feet bring the body down, and it rises as it passes over them.
-            float spread = Mathf.Clamp(Vector3.ProjectOnPlane(frontFoot - backFoot, Vector3.up).magnitude - (FrontFoot - BackFoot).magnitude, 0f, 0.3f) * standing;
-            transform.SetPositionAndRotation(home, Quaternion.identity);
-            body.Apply(new BoxerPose
-            {
-                Position = position,
-                HipDrop = KneeBend * (1f - fall) - bounce * (1f - fall) + 0.03f * lunge + 0.07f * crouch + 0.15f * spread - 0.008f * (frontUp + backUp) + 0.008f * Mathf.Abs(rock),
-                Hips = hips,
-                Chest = Quaternion.Slerp(Quaternion.identity, hit, 0.4f) * lean * Quaternion.Euler(0f, 0f, -18f * slip) * Quaternion.Euler(-4f - 5f * lunge - 8f * crouch, twist, -side * (6f * crouch + 3f * windup * weight)),
-                Head = hit * Quaternion.Slerp(Quaternion.identity, lean, 0.35f) * Quaternion.Euler(-4f - 6f * crouch, 0f, -side * 5f * windup * weight),
-                Left = leftHand ? punching : guarding,
-                Right = leftHand ? guarding : punching,
-                Front = new FootPose { Position = frontFoot + new Vector3(0f, step, -stepIn * lunge), HeelLift = 20f * frontUp + 5f * Mathf.Max(0f, -rock), ToeOut = 8f },
-                Back = new FootPose { Position = backFoot + new Vector3(0f, 0f, -0.32f / LungeDistance * stepIn * lunge), HeelLift = 14f * (1f - fall) + 26f * lunge + 12f * backUp + 6f * Mathf.Max(0f, rock), ToeOut = -28f }
-            });
+            var guarding = new GlovePose { Position = leftHand ? rightGuard : leftGuard, ElbowSide = leftHand ? rightElbow : leftElbow, Shrug = (leftHand ? style.ShrugRight : style.ShrugLeft) * standing };
+            pose.Left = leftHand ? punching : guarding;
+            pose.Right = leftHand ? guarding : punching;
+            pose.Left.Shrug += shrug;
+            body.Apply(pose);
             if (sparring) PutInRing();
         }
 
@@ -300,7 +368,7 @@ namespace SlipTrainer
                     bend = Vector3.Lerp(loaded, target, 0.5f);
                     break;
                 case PunchType.Uppercut:
-                    loaded = new Vector3(side * 0.2f, 1.2f, 0.9f);
+                    loaded = new Vector3(side * 0.32f, 1.16f, 0.94f);
                     bend = new Vector3(side * 0.1f, 1.4f, 0.65f);
                     break;
                 default:
@@ -315,91 +383,6 @@ namespace SlipTrainer
             }
             Vector3 start = Vector3.Lerp(guard, loaded, windup);
             return Vector3.Lerp(Vector3.Lerp(start, bend, strike), Vector3.Lerp(bend, target, strike), strike);
-        }
-    
-        /// <summary>A foot that stays where it is until the body has moved on, then takes a step.</summary>
-        class Foot
-        {
-            const float StepWhen = 0.15f, SettleWhen = 0.08f;
-            Vector3 from, to, at;
-            float done = 1f;
-
-            public bool Moving => done < 1f;
-            /// <summary>Where it is, flat on the canvas.</summary>
-            public Vector3 Place => at;
-            /// <summary>0 on the canvas, 1 at the top of a step.</summary>
-            public float Lift => Mathf.Pow(Mathf.Sin(done * Mathf.PI), 2f);
-            public Vector3 Position => at + Vector3.up * (Lift * 0.045f);
-
-            public void Plant(Vector3 place)
-            {
-                from = to = at = place;
-                done = 1f;
-            }
-
-            public void Follow(Vector3 wanted, Vector3 speed, bool mayStep, float deltaSeconds)
-            {
-                float pace = speed.magnitude;
-                if (!Moving)
-                {
-                    float gap = Vector3.Distance(at, wanted);
-                    float when = Mathf.Lerp(SettleWhen, StepWhen, pace * 3f);
-                    if (gap < when || (!mayStep && gap < StepWhen * 2.5f)) return;
-                    from = at;
-                    done = 0f;
-                }
-                // Quick feet when they hurry, a calm step when they do not.
-                to = wanted + Vector3.ClampMagnitude(speed * 0.15f, 0.18f);
-                done = Mathf.Min(1f, done + deltaSeconds / Mathf.Lerp(0.24f, 0.16f, pace));
-                at = Vector3.Lerp(from, to, Mathf.SmoothStep(0f, 1f, done));
-            }
-        }
-
-        /// <summary>Where the body's weight is. The feet carry the hips, and the chest swings after the hips.</summary>
-        class Weight
-        {
-            const float Furthest = 0.1f, LongestTrail = 0.08f;
-            Ease hipsX, hipsZ;
-            Spring chestX, chestZ, swing;
-
-            /// <summary>How far the hips are from the middle of the boxer's place in the ring.</summary>
-            public Vector3 Hips => new Vector3(hipsX.Value, 0f, hipsZ.Value);
-            /// <summary>How far the chest is behind the hips, or has swung past them.</summary>
-            public Vector3 Chest { get; private set; }
-            /// <summary>The shoulders' answer to a step, a moment later: positive for the front foot, negative for the back one.</summary>
-            public float Swing => swing.Value;
-
-            public void Stand(Vector3 place)
-            {
-                hipsX = hipsZ = new Ease(0f);
-                chestX = new Spring(place.x);
-                chestZ = new Spring(place.z);
-                swing = new Spring(0f);
-                Chest = Vector3.zero;
-            }
-
-            public void Knock(Vector3 speed)
-            {
-                chestX.Push(speed.x);
-                chestZ.Push(speed.z);
-            }
-
-            public void Move(Vector3 place, Quaternion heading, Vector3 speed, Foot front, Foot back, float seconds)
-            {
-                if (seconds <= 0f) return;
-                // Between the feet, and over the one that stays down while the other steps.
-                Vector3 middle = (front.Place + back.Place) * 0.5f, usual = place + heading * (FrontFoot + BackFoot) * 0.5f;
-                Vector3 over = (back.Place - front.Place) * (0.07f * (front.Lift - back.Lift));
-                Vector3 goal = Vector3.ClampMagnitude((middle - usual) * 0.35f + over, Furthest);
-                hipsX.To(goal.x, 0.12f, seconds);
-                hipsZ.To(goal.z, 0.12f, seconds);
-
-                swing.To(front.Lift - back.Lift, 0f, 1.6f, 0.45f, seconds);
-                Vector3 hips = place + Hips;
-                chestX.To(hips.x, speed.x, 1.9f, 0.45f, seconds);
-                chestZ.To(hips.z, speed.z, 1.9f, 0.45f, seconds);
-                Chest = Vector3.ClampMagnitude(new Vector3(chestX.Value - hips.x, 0f, chestZ.Value - hips.z), LongestTrail);
-            }
         }
     }
 }

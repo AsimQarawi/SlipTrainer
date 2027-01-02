@@ -20,7 +20,7 @@ namespace SlipTrainer
         const float RetractSeconds = 0.35f;
         const float WaitAfterEnd = 3.5f;
         /// <summary>Seconds the opponent's legs need to get going, and to turn.</summary>
-        const float WalkEase = 0.1f, TurnEase = 0.07f;
+        const float WalkEase = 0.1f, TurnEase = 0.07f, PlayerEase = 0.35f;
 
         [SerializeField] TrainerGame game;
         [SerializeField] OpponentView opponent;
@@ -41,6 +41,9 @@ namespace SlipTrainer
         Vector3 themFeet;
         float themTurn, themTurnGoal, themTurnSpeed;
         Ease themSpeedX, themSpeedZ;
+        /// <summary>How fast the player walks. Smoothed, so a slip of the head does not count.</summary>
+        Ease playerSpeedX, playerSpeedZ;
+        Footwork themFeetDo;
         bool themPunching;
         PunchType themPunch;
         float themProgress, themStrength, themRetract;
@@ -131,7 +134,8 @@ namespace SlipTrainer
             Vector3 start = new Vector3(0f, 0f, CentreZ - 1f);
             themFeet = new Vector3(0f, 0f, CentreZ + 1f);
             themTurn = themTurnGoal = themTurnSpeed = 0f;
-            themSpeedX = themSpeedZ = new Ease(0f);
+            themSpeedX = themSpeedZ = playerSpeedX = playerSpeedZ = new Ease(0f);
+            themFeetDo = Footwork.Walk;
             opponent.Show(boxer);
             opponent.Enter(themFeet, themTurn);
             if (VrRig.Active) rig.EnterBout(start, Body.EyeHeight);
@@ -243,6 +247,11 @@ namespace SlipTrainer
             Vector3 side = Vector3.Cross(Vector3.up, ahead);
             var order = default(BrainOrder);
             themRetract = Mathf.Max(0f, themRetract - seconds);
+            if (!fresh && seconds > 0f)
+            {
+                playerSpeedX.To((face.x - faceBefore.x) / seconds, PlayerEase, seconds);
+                playerSpeedZ.To((face.z - faceBefore.z) / seconds, PlayerEase, seconds);
+            }
 
             if (fighting)
             {
@@ -256,7 +265,8 @@ namespace SlipTrainer
                     CentreSide = Vector3.Dot(new Vector3(0f, 0f, CentreZ) - themFeet, side),
                     OwnPunching = themPunching || themRetract > 0f,
                     PlayerPunching = PlayerPunching(distance, out Hand hand),
-                    PlayerHand = hand
+                    PlayerHand = hand,
+                    PlayerSide = playerSpeedX.Value * side.x + playerSpeedZ.Value * side.z
                 }, seconds);
                 if (order.Action == BrainAction.Punch) StartTheirPunch(order.Punch);
             }
@@ -266,6 +276,8 @@ namespace SlipTrainer
                 if (!Them.Down && distance < 1.7f) order.Forward = -style.Speed;
             }
             blocking = order.Action == BrainAction.Block;
+            if (order.Feet == Footwork.Stumble && themFeetDo != Footwork.Stumble) opponent.Stumble();
+            themFeetDo = order.Feet;
 
             if (Them.Down) themSpeedX = themSpeedZ = new Ease(0f);
             else
@@ -281,7 +293,8 @@ namespace SlipTrainer
             bool aiming = !themPunching || themProgress < AimFixedAt;
             if (aiming && !Them.Down) themTurnGoal = OpponentView.HeadingTo(themFeet, face);
             themTurn = Mathf.SmoothDampAngle(themTurn, themTurnGoal, ref themTurnSpeed, TurnEase, themPunching ? 180f : 360f, seconds);
-            opponent.Walk(themFeet, themTurn, seconds);
+            opponent.Stamina = Them.Stamina;
+            opponent.Walk(themFeet, themTurn, seconds, order.Feet == Footwork.Pivot);
             if (aiming) opponent.AimAt(face);
             bool lying = Them.Down && !Match.OpponentRising;
             opponent.Defend(blocking ? 1f : 0f, order.Action == BrainAction.Slip ? order.SlipSide : 0f, lying ? 1f : 0f, seconds);
@@ -289,7 +302,7 @@ namespace SlipTrainer
             if (themPunching)
             {
                 themProgress = Mathf.Min(1f, themProgress + seconds / style.PunchSeconds);
-                opponent.ShowPunch(themPunch, themProgress);
+                opponent.ShowPunch(themPunch, themProgress, seconds);
             }
             else opponent.ShowGuard(seconds);
         }
