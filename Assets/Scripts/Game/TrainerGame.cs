@@ -6,7 +6,7 @@ using UnityEngine.InputSystem;
 
 namespace SlipTrainer
 {
-    public enum TrainerScreen { Menu, Countdown, Drill, Results, Body, Opponents, Warning, Sparring, Decision }
+    public enum TrainerScreen { Title, Menu, Training, Countdown, Drill, Results, Body, Opponents, Warning, Versus, Sparring, Decision }
 
     /// <summary>Reads the keys, runs the drill and keeps the views in step with it.</summary>
     public class TrainerGame : MonoBehaviour
@@ -15,17 +15,22 @@ namespace SlipTrainer
         const string BestKey = "SlipTrainer.Best.";
         const string LearnedKey = "SlipTrainer.LessonDone";
         const string PartnerKey = "SlipTrainer.Partner";
-        const float CountdownSeconds = 3f;
+        const float CountdownSeconds = 3f, VersusSeconds = 3f;
 
         [SerializeField] OpponentView opponent;
         [SerializeField] PlayerView player;
         [SerializeField] SparGame spar;
 
-        BoxerCard chosen;
         bool warned;
+        bool keyOnTitle;
+        float versusLeft;
 
         public TrainerScreen Screen { get; private set; }
         public bool Paused { get; private set; }
+        /// <summary>Settings lies over the main menu or the pause menu.</summary>
+        public bool SettingsOpen { get; private set; }
+        /// <summary>Who the player picked, or is looking at, for a bout.</summary>
+        public BoxerCard Chosen { get; private set; }
         /// <summary>The player is picking something, not boxing.</summary>
         public bool Choosing => Paused || (Screen != TrainerScreen.Countdown && Screen != TrainerScreen.Drill && Screen != TrainerScreen.Sparring);
         public SparGame Spar => spar;
@@ -53,6 +58,7 @@ namespace SlipTrainer
             LessonDone = PlayerPrefs.GetInt(LearnedKey, 0) == 1;
             string partner = PlayerPrefs.GetString(PartnerKey, "");
             Partner = Boxers.FirstOrDefault(b => b.name == partner) ?? Boxers[0];
+            Chosen = Boxers[0];
         }
 
         public void ChoosePartner(BoxerCard boxer)
@@ -61,6 +67,17 @@ namespace SlipTrainer
             PlayerPrefs.SetString(PartnerKey, boxer.name);
             PlayerPrefs.Save();
             opponent.Show(boxer);
+        }
+
+        /// <summary>Forgets the scores and levels. Body size and settings stay.</summary>
+        public void ResetProgress()
+        {
+            for (int i = 0; i < Levels.All.Length; i++) PlayerPrefs.DeleteKey(BestKey + i);
+            PlayerPrefs.DeleteKey(UnlockKey);
+            PlayerPrefs.DeleteKey(LearnedKey);
+            PlayerPrefs.Save();
+            HighestUnlocked = 0;
+            LessonDone = false;
         }
 
         public int BestScore(int level) => PlayerPrefs.GetInt(BestKey + level, 0);
@@ -76,37 +93,88 @@ namespace SlipTrainer
 
         public void Restart()
         {
-            if (Screen == TrainerScreen.Sparring || Screen == TrainerScreen.Decision) StartSparring(spar.Rival);
+            if (Screen == TrainerScreen.Sparring || Screen == TrainerScreen.Decision) ShowVersus();
             else if (Drill.IsLearn) StartLearn();
             else StartPractice(LevelIndex);
         }
 
-        public void OpenMenu()
+        public void OpenTitle() => Open(TrainerScreen.Title);
+
+        public void OpenMenu() => Open(TrainerScreen.Menu);
+
+        public void OpenBody() => Open(TrainerScreen.Body);
+
+        public void OpenTraining()
+        {
+            Open(TrainerScreen.Training);
+            opponent.Show(Partner);
+        }
+
+        public void OpenOpponents()
+        {
+            Open(TrainerScreen.Opponents);
+            opponent.Show(Chosen);
+        }
+
+        public void OpenSettings() => SettingsOpen = true;
+
+        /// <summary>Ends whatever was going on and shows a menu.</summary>
+        void Open(TrainerScreen screen)
         {
             spar.FinishMeasuring(false);
             spar.Leave();
             Drill = null;
             Paused = false;
+            SettingsOpen = false;
+            keyOnTitle = false;
             player.Dodge = Dodge.None;
-            Screen = TrainerScreen.Menu;
+            Screen = screen;
         }
 
-        public void OpenBody() => Screen = TrainerScreen.Body;
+        /// <summary>One screen back. While boxing it pauses.</summary>
+        public void Back()
+        {
+            if (SettingsOpen) SettingsOpen = false;
+            else if (Paused) SetPaused(false);
+            else if (!Choosing) SetPaused(true);
+            else if (spar.Measuring) spar.FinishMeasuring(false);
+            else if (Screen == TrainerScreen.Menu) OpenTitle();
+            else if (Screen == TrainerScreen.Versus || Screen == TrainerScreen.Warning) OpenOpponents();
+            else if (Screen == TrainerScreen.Results) OpenTraining();
+            else if (Screen != TrainerScreen.Title) OpenMenu();
+        }
 
-        public void OpenOpponents() => Screen = TrainerScreen.Opponents;
+        /// <summary>Puts a boxer in the ring while the player is still choosing.</summary>
+        public void LookAt(BoxerCard boxer)
+        {
+            Chosen = boxer;
+            opponent.Show(boxer);
+        }
 
         /// <summary>Starts a bout. In VR, the first one of the session shows the safety message.</summary>
         public void ChooseOpponent(BoxerCard boxer)
         {
-            chosen = boxer;
+            LookAt(boxer);
             if (VrRig.Active && !warned) Screen = TrainerScreen.Warning;
-            else StartSparring(boxer);
+            else ShowVersus();
         }
 
         public void AcceptWarning()
         {
             warned = true;
-            StartSparring(chosen);
+            ShowVersus();
+        }
+
+        void ShowVersus()
+        {
+            Open(TrainerScreen.Versus);
+            opponent.Show(Chosen);
+            versusLeft = VersusSeconds;
+        }
+
+        public void SkipVersus()
+        {
+            if (Screen == TrainerScreen.Versus) StartSparring(Chosen);
         }
 
         void StartSparring(BoxerCard boxer)
@@ -125,8 +193,11 @@ namespace SlipTrainer
             Screen = TrainerScreen.Decision;
         }
 
-        public void SetPaused(bool paused) =>
+        public void SetPaused(bool paused)
+        {
+            SettingsOpen = false;
             Paused = paused && (Screen == TrainerScreen.Drill || Screen == TrainerScreen.Countdown || Screen == TrainerScreen.Sparring);
+        }
 
         public void Press(Dodge dodge)
         {
@@ -154,6 +225,15 @@ namespace SlipTrainer
             ReadKeys();
             if (Paused || Screen == TrainerScreen.Sparring) return; // SparGame runs the bout
 
+            if (Screen == TrainerScreen.Versus)
+            {
+                versusLeft -= Time.deltaTime;
+                if (versusLeft <= 0f)
+                {
+                    SkipVersus();
+                    return;
+                }
+            }
             if (Screen == TrainerScreen.Countdown)
             {
                 Countdown -= Time.deltaTime;
@@ -181,11 +261,14 @@ namespace SlipTrainer
         {
             Keyboard keys = Keyboard.current;
             if (keys == null) return;
-            if (keys.escapeKey.wasPressedThisFrame)
+            if (Screen == TrainerScreen.Title)
             {
-                if (Choosing && !Paused) OpenMenu();
-                else SetPaused(!Paused);
+                // Waits until the key is let go, or the same press would also choose the first line of the menu.
+                if (keys.anyKey.wasPressedThisFrame) keyOnTitle = true;
+                else if (keyOnTitle && !keys.anyKey.isPressed) OpenMenu();
+                return;
             }
+            if (keys.escapeKey.wasPressedThisFrame) Back();
             if (keys.leftArrowKey.wasPressedThisFrame) Press(Dodge.SlipLeft);
             if (keys.rightArrowKey.wasPressedThisFrame) Press(Dodge.SlipRight);
             if (keys.downArrowKey.wasPressedThisFrame) Press(Dodge.RollUnder);

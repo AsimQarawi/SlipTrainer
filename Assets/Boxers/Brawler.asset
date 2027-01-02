@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: SlipTrainer.Game::SlipTrainer.BoxerCard
   title: Brawler
   label: Balanced
-  description: Say how this boxer fights.
+  description: Shorter and steady. Keeps it simple with a jab and a cross.
   difficulty: 3
   body: Brawler
   height: 1.73

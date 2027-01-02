@@ -5,7 +5,7 @@ namespace SlipTrainer
     /// <summary>The player's head: moves the camera for each dodge and jolts it on a hit.</summary>
     public class PlayerView : MonoBehaviour
     {
-        const float DodgeSeconds = 0.06f;
+        const float DodgeSeconds = 0.08f, ReturnSeconds = 0.18f, JoltSeconds = 0.03f, LeanSeconds = 0.12f;
 
         Vector3 home;
         Quaternion homeRotation;
@@ -18,8 +18,11 @@ namespace SlipTrainer
         float pitch;
         float pitchVelocity;
         float jolt;
+        Ease shownJolt, shownLean;
 
         public Dodge Dodge { get; set; }
+        /// <summary>Degrees the head leans over while walking sideways. Positive leans left.</summary>
+        public float Lean { get; set; }
         /// <summary>Where the eyes are when not dodging.</summary>
         public Vector3 Eye => home;
 
@@ -34,6 +37,7 @@ namespace SlipTrainer
         {
             home = startPosition;
             homeRotation = startRotation;
+            Lean = 0f;
         }
 
         void Awake()
@@ -58,14 +62,16 @@ namespace SlipTrainer
                 default: targetOffset = Vector3.zero; break;
             }
 
-            float smooth = Dodge == Dodge.None ? 0.14f : DodgeSeconds;
+            float smooth = Dodge == Dodge.None ? ReturnSeconds : DodgeSeconds;
             offset = Vector3.SmoothDamp(offset, targetOffset, ref velocity, smooth);
             tilt = Mathf.SmoothDamp(tilt, targetTilt, ref tiltVelocity, smooth);
             pitch = Mathf.SmoothDamp(pitch, targetPitch, ref pitchVelocity, smooth);
             jolt = Mathf.MoveTowards(jolt, 0f, Time.deltaTime * 3f);
+            float nod = shownJolt.To(jolt * jolt, JoltSeconds, Time.deltaTime);
+            float lean = shownLean.To(Lean, LeanSeconds, Time.deltaTime);
 
             transform.position = home + homeRotation * offset;
-            transform.rotation = homeRotation * Quaternion.Euler(pitch - 14f * jolt * jolt, 0f, tilt);
+            transform.rotation = homeRotation * Quaternion.Euler(pitch - 14f * nod, 0f, tilt + lean);
         }
     }
 }

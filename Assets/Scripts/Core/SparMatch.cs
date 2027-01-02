@@ -33,12 +33,15 @@ namespace SlipTrainer
         int playerFellInRound, opponentFellInRound;
         float counted;
 
-        public SparMatch(int opponentRisesAt)
+        public SparMatch(int opponentRisesAt, float roundSeconds = RoundSeconds)
         {
+            RoundLength = roundSeconds;
             this.opponentRisesAt = opponentRisesAt;
             Clock = ReadySeconds;
         }
 
+        /// <summary>Seconds in each round of this bout.</summary>
+        public float RoundLength { get; }
         public SparPhase Phase { get; private set; } = SparPhase.Ready;
         public int Round { get; private set; } = 1;
         /// <summary>Seconds left of the phase. It stands still during a count.</summary>
@@ -74,7 +77,7 @@ namespace SlipTrainer
             {
                 if (Phase == SparPhase.Rest) Round++;
                 Phase = SparPhase.Fighting;
-                Clock = RoundSeconds;
+                Clock = RoundLength;
             }
         }
 

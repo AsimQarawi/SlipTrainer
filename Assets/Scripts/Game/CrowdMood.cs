@@ -10,6 +10,9 @@ namespace SlipTrainer
 
         [SerializeField] TrainerGame game;
 
+        /// <summary>How excited the crowd looks and sounds, from 0 to 1.</summary>
+        public float Level => shown;
+
         float mood, shown;
         bool down;
 

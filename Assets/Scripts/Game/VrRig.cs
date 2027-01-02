@@ -64,6 +64,9 @@ namespace SlipTrainer
             if (Application.isMobilePlatform) HeadsetGraphics.Lighten();
             else Application.runInBackground = true;
             player.enabled = false;
+            Portraits.KeepOut(leftHand);
+            Portraits.KeepOut(rightHand);
+            Portraits.KeepOut(flash.transform);
             Track(player.gameObject, "<XRHMD>/centerEyePosition", "<XRHMD>/centerEyeRotation");
             Track(leftHand.gameObject, "<XRController>{LeftHand}/devicePosition", "<XRController>{LeftHand}/pointerRotation");
             Track(rightHand.gameObject, "<XRController>{RightHand}/devicePosition", "<XRController>{RightHand}/pointerRotation");
@@ -183,7 +186,7 @@ namespace SlipTrainer
             if (byPlayer) return;
             bool blocked = zone == HitZone.Glove;
             flashMaterial.color = blocked ? new Color(0.5f, 0.7f, 1f) : new Color(1f, 0.08f, 0.06f);
-            flashStrength = blocked ? 0.2f : 0.6f;
+            flashStrength = blocked ? 0.2f : 0.6f * SavedOptions.Current.FlashStrength;
             for (int i = 0; i < 2; i++) Buzz(i, blocked ? 0.4f : 0.9f, blocked ? 0.06f : 0.25f);
         }
 
@@ -314,7 +317,7 @@ namespace SlipTrainer
         {
             bool clean = attempt.Outcome == Outcome.Clean;
             flashMaterial.color = clean ? new Color(0.2f, 0.9f, 0.4f) : new Color(1f, 0.08f, 0.06f);
-            flashStrength = clean ? 0.25f : 0.55f;
+            flashStrength = clean ? 0.25f : 0.55f * SavedOptions.Current.FlashStrength;
             for (int i = 0; i < 2; i++) Buzz(i, clean ? 0.2f : 0.9f, clean ? 0.05f : 0.25f);
         }
 

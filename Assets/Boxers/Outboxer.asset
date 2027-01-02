@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: SlipTrainer.Game::SlipTrainer.BoxerCard
   title: Outboxer
   label: Balanced
-  description: Say how this boxer fights.
+  description: Tall and steady. Keeps it simple with a jab and a cross.
   difficulty: 3
   body: Outboxer
   height: 1.91

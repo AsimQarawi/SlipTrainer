@@ -10,6 +10,8 @@ namespace SlipTrainer
         public float HipDrop;
         /// <summary>How the chest and head are turned from standing straight.</summary>
         public Quaternion Chest, Head;
+        /// <summary>How much further the hips are turned than the chest would turn them.</summary>
+        public Quaternion Hips;
         public GlovePose Left, Right;
         public FootPose Front, Back;
     }
@@ -123,8 +125,8 @@ namespace SlipTrainer
             hips.Transform.position = pose.Position + hips.Position + Vector3.down * pose.HipDrop;
 
             // The turn builds up from the hips to the shoulders, like a real punch.
-            hips.Turn(Quaternion.Slerp(Quaternion.identity, pose.Chest, 0.4f));
-            spine.Turn(Quaternion.Slerp(Quaternion.identity, pose.Chest, 0.6f));
+            hips.Turn(pose.Hips * Quaternion.Slerp(Quaternion.identity, pose.Chest, 0.4f));
+            spine.Turn(Quaternion.Slerp(Quaternion.identity, pose.Hips, 0.5f) * Quaternion.Slerp(Quaternion.identity, pose.Chest, 0.6f));
             chest.Turn(Quaternion.Slerp(Quaternion.identity, pose.Chest, 0.8f));
             upperChest.Turn(pose.Chest);
             neck.Turn(Quaternion.Slerp(pose.Chest, pose.Head, 0.5f));

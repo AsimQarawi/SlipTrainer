@@ -19,6 +19,8 @@ namespace SlipTrainer
         const float StrikeStartsAt = 0.35f;
         const float RetractSeconds = 0.35f;
         const float WaitAfterEnd = 3.5f;
+        /// <summary>Seconds the opponent's legs need to get going, and to turn.</summary>
+        const float WalkEase = 0.1f, TurnEase = 0.07f;
 
         [SerializeField] TrainerGame game;
         [SerializeField] OpponentView opponent;
@@ -37,7 +39,8 @@ namespace SlipTrainer
         OpponentBrain brain;
         SparStyle style;
         Vector3 themFeet;
-        float themTurn;
+        float themTurn, themTurnGoal, themTurnSpeed;
+        Ease themSpeedX, themSpeedZ;
         bool themPunching;
         PunchType themPunch;
         float themProgress, themStrength, themRetract;
@@ -114,7 +117,7 @@ namespace SlipTrainer
             Rival = boxer;
             style = boxer.Style;
             brain = new OpponentBrain(style, random);
-            Match = new SparMatch(style.RiseAt);
+            Match = new SparMatch(style.RiseAt, SavedOptions.Current.RoundMinutes * 60f);
             Me = new Fighter();
             Them = new Fighter();
             Thrown = Landed = TheirThrown = TheirLanded = 0;
@@ -127,7 +130,8 @@ namespace SlipTrainer
 
             Vector3 start = new Vector3(0f, 0f, CentreZ - 1f);
             themFeet = new Vector3(0f, 0f, CentreZ + 1f);
-            themTurn = 0f;
+            themTurn = themTurnGoal = themTurnSpeed = 0f;
+            themSpeedX = themSpeedZ = new Ease(0f);
             opponent.Show(boxer);
             opponent.Enter(themFeet, themTurn);
             if (VrRig.Active) rig.EnterBout(start, Body.EyeHeight);
@@ -263,21 +267,20 @@ namespace SlipTrainer
             }
             blocking = order.Action == BrainAction.Block;
 
-            Vector3 step = (ahead * order.Forward + side * order.Side) * seconds;
-            Vector3 wanted = themFeet + step;
-            if (!Them.Down)
+            if (Them.Down) themSpeedX = themSpeedZ = new Ease(0f);
+            else
             {
+                Vector3 speed = ahead * order.Forward + side * order.Side;
+                Vector3 step = new Vector3(themSpeedX.To(speed.x, WalkEase, seconds), 0f, themSpeedZ.To(speed.z, WalkEase, seconds)) * seconds;
+                Vector3 wanted = themFeet + step;
                 (float x, float z) = RingBounds.Keep(wanted.x, wanted.z - CentreZ, face.x, face.z - CentreZ);
                 themFeet = new Vector3(x, 0f, z + CentreZ);
                 Them.Moved(step.magnitude);
             }
 
             bool aiming = !themPunching || themProgress < AimFixedAt;
-            if (aiming && !Them.Down)
-            {
-                float speed = themPunching ? 180f : 360f;
-                themTurn = Mathf.MoveTowardsAngle(themTurn, OpponentView.HeadingTo(themFeet, face), speed * seconds);
-            }
+            if (aiming && !Them.Down) themTurnGoal = OpponentView.HeadingTo(themFeet, face);
+            themTurn = Mathf.SmoothDampAngle(themTurn, themTurnGoal, ref themTurnSpeed, TurnEase, themPunching ? 180f : 360f, seconds);
             opponent.Walk(themFeet, themTurn, seconds);
             if (aiming) opponent.AimAt(face);
             bool lying = Them.Down && !Match.OpponentRising;

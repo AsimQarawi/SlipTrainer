@@ -38,6 +38,7 @@ namespace SlipTrainer
                 return;
             }
 
+            Portraits.KeepOut(surface.transform);
             texture = new RenderTexture(Mathf.RoundToInt(Width * Sharpness), Mathf.RoundToInt(Height * Sharpness), 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB)
             {
                 useMipMap = true,

@@ -7,6 +7,11 @@ namespace SlipTrainer
     public class PlayerBoxer : MonoBehaviour
     {
         const float WalkSpeed = 1.6f;
+        /// <summary>Seconds the legs need to get going, and to stop.</summary>
+        const float WalkEase = 0.07f;
+        const float TurnEase = 0.08f, GuardEase = 0.05f, HeightEase = 0.25f, TipEase = 0.2f;
+        /// <summary>Degrees the view leans into a walk to the side.</summary>
+        const float WalkLean = 1.5f;
         const float ReturnSeconds = 0.25f;
         /// <summary>How far the shoulder pushes forward behind a punch.</summary>
         const float ShoulderDrive = 0.1f;
@@ -34,13 +39,12 @@ namespace SlipTrainer
 
         BodyProfile body;
         Vector3 feet;
-        float eyeHeight;
-        float turn, tip;
+        Ease speedX, speedZ, eyeHeight, tip, guard;
+        float turn, turnSpeed;
         Shot shot;
         Vector3 aim;
         float outward, homeward = 1f;
         Vector3 stoppedAt;
-        float guard;
 
         /// <summary>0 for the left hand, 1 for the right, -1 when no punch is on its way.</summary>
         public int Striking { get; private set; } = -1;
@@ -57,17 +61,19 @@ namespace SlipTrainer
             body = profile;
             feet = place;
             turn = facing;
-            tip = 0f;
-            eyeHeight = body.EyeHeight;
+            turnSpeed = 0f;
+            tip = speedX = speedZ = new Ease(0f);
+            eyeHeight = new Ease(body.EyeHeight);
             Striking = -1;
             shot = null;
             homeward = 1f;
-            guard = 0f;
+            guard = new Ease(0f);
             Guarding = false;
             leftHand.gameObject.SetActive(true);
             rightHand.gameObject.SetActive(true);
             view.Dodge = Dodge.None;
-            view.Place(feet + Vector3.up * eyeHeight, turn);
+            view.Lean = 0f;
+            view.Place(feet + Vector3.up * eyeHeight.Value, turn);
         }
 
         public void Leave()
@@ -88,17 +94,23 @@ namespace SlipTrainer
             if (keys != null && !down)
             {
                 var wish = new Vector3(Pressed(keys.dKey) - Pressed(keys.aKey), 0f, Pressed(keys.wKey) - Pressed(keys.sKey));
-                walked = Walk(Quaternion.Euler(0f, turn, 0f) * Vector3.ClampMagnitude(wish, 1f) * (WalkSpeed * deltaSeconds), opponentFeet);
+                walked = Walk(Quaternion.Euler(0f, turn, 0f) * Vector3.ClampMagnitude(wish, 1f) * WalkSpeed, opponentFeet, deltaSeconds);
                 view.Dodge = keys.leftArrowKey.isPressed ? Dodge.SlipLeft : keys.rightArrowKey.isPressed ? Dodge.SlipRight
                     : keys.downArrowKey.isPressed ? Dodge.RollUnder : keys.upArrowKey.isPressed ? Dodge.LeanBack : Dodge.None;
             }
-            else view.Dodge = Dodge.None;
+            else
+            {
+                view.Dodge = Dodge.None;
+                speedX = speedZ = new Ease(0f);
+            }
+            float sideways = Vector3.Dot(new Vector3(speedX.Value, 0f, speedZ.Value), Quaternion.Euler(0f, turn, 0f) * Vector3.right);
+            view.Lean = -WalkLean * sideways / WalkSpeed;
 
-            turn = Mathf.LerpAngle(turn, OpponentView.HeadingTo(opponentFeet, feet), 1f - Mathf.Exp(-14f * deltaSeconds));
-            eyeHeight = Mathf.MoveTowards(eyeHeight, down ? EyeHeightWhenDown : body.EyeHeight, deltaSeconds * 2f);
+            turn = Mathf.SmoothDampAngle(turn, OpponentView.HeadingTo(opponentFeet, feet), ref turnSpeed, TurnEase, Mathf.Infinity, deltaSeconds);
+            eyeHeight.To(down ? EyeHeightWhenDown : body.EyeHeight, HeightEase, deltaSeconds);
             // Watch the opponent, also when one of the two is on the canvas.
-            tip = Mathf.MoveTowards(tip, down ? -16f : opponentDown ? 20f : 0f, deltaSeconds * 60f);
-            view.Place(feet + Vector3.up * eyeHeight, turn, tip);
+            tip.To(down ? -16f : opponentDown ? 20f : 0f, TipEase, deltaSeconds);
+            view.Place(feet + Vector3.up * eyeHeight.Value, turn, tip.Value);
 
             if (down || !mayFight) StopPunch();
             if (keys != null && mayFight && !Guarding && Striking < 0 && homeward >= 1f)
@@ -115,12 +127,14 @@ namespace SlipTrainer
         /// <summary>The punch hit something, so the hand comes back.</summary>
         public void Landed() => StopPunch();
 
-        float Walk(Vector3 step, Vector3 opponentFeet)
+        /// <summary>Speeds up or slows down towards the wanted speed, and takes the step. Returns the metres walked.</summary>
+        float Walk(Vector3 wanted, Vector3 opponentFeet, float deltaSeconds)
         {
+            Vector3 step = new Vector3(speedX.To(wanted.x, WalkEase, deltaSeconds), 0f, speedZ.To(wanted.z, WalkEase, deltaSeconds)) * deltaSeconds;
             Vector3 before = feet;
             (float x, float z) = RingBounds.Keep(feet.x + step.x, feet.z + step.z - SparGame.CentreZ, opponentFeet.x, opponentFeet.z - SparGame.CentreZ);
             feet = new Vector3(x, 0f, z + SparGame.CentreZ);
-            return step == Vector3.zero ? 0f : Vector3.Distance(before, feet);
+            return Vector3.Distance(before, feet);
         }
 
         void Begin(Shot next, bool atHead, in BodyPoints opponent)
@@ -143,7 +157,7 @@ namespace SlipTrainer
 
         void MoveGloves(float deltaSeconds)
         {
-            guard = Mathf.MoveTowards(guard, Guarding ? 1f : 0f, deltaSeconds * 8f);
+            guard.To(Guarding ? 1f : 0f, GuardEase, deltaSeconds);
             homeward = Mathf.Min(1f, homeward + deltaSeconds / ReturnSeconds);
             Pose(leftHand, 0, -1f, deltaSeconds);
             Pose(rightHand, 1, 1f, deltaSeconds);
@@ -153,7 +167,7 @@ namespace SlipTrainer
         {
             Vector3 eye = view.transform.position;
             Quaternion facing = Quaternion.Euler(0f, turn, 0f);
-            Vector3 rest = Vector3.Lerp(new Vector3(side * 0.17f, -0.25f, side < 0f ? 0.44f : 0.38f), new Vector3(side * 0.1f, -0.1f, 0.34f), guard);
+            Vector3 rest = Vector3.Lerp(new Vector3(side * 0.17f, -0.25f, side < 0f ? 0.44f : 0.38f), new Vector3(side * 0.1f, -0.1f, 0.34f), guard.Value);
             Vector3 home = eye + facing * rest;
             Quaternion raised = facing * Quaternion.Euler(-55f, side * -12f, 0f);
             bool mine = shot != null && (shot.Punch == PunchType.Jab || shot.Punch == PunchType.LeftHook) == (index == 0);

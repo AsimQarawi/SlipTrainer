@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
+using UnityEngine.TextCore.Text;
 using UnityEngine.UIElements;
 
 namespace SlipTrainer
@@ -14,15 +15,19 @@ namespace SlipTrainer
 
         [SerializeField] TrainerGame game;
         [SerializeField] StyleSheet styles;
+        [SerializeField] Portraits portraits;
 
         readonly Dictionary<Dodge, VisualElement> keys = new Dictionary<Dodge, VisualElement>();
         readonly List<VisualElement> pips = new List<VisualElement>();
-        VisualElement edge, menu, play, pause, results, pipRow, card;
+        VisualElement edge, play, pause, results, pipRow, card;
         Label title, streak, countdown, cardTitle, cardText, cardAction;
-        Texture2D edgeTexture;
-        (TrainerScreen, bool, Drill) shown;
+        Texture2D edgeTexture, shadeTexture;
+        (TrainerScreen, bool, bool, Drill) shown;
         float edgeStrength;
         SparHud sparring;
+        MenuHud menus;
+        SettingsHud settings;
+        VisualElement lit;
         bool stale;
 
         void OnEnable()
@@ -33,16 +38,21 @@ namespace SlipTrainer
             root.AddToClassList("root");
             root.EnableInClassList("vr", VrRig.Active);
             keys.Clear();
+            FontAsset lettering = Ui.Lettering();
+            if (lettering != null) root.style.unityFontDefinition = new StyleFontDefinition(lettering);
+            root.RegisterCallback<FocusInEvent>(OnFocus);
 
             edgeTexture = EdgeTexture();
             edge = Box(root, "edge");
             edge.style.backgroundImage = edgeTexture;
             edge.pickingMode = PickingMode.Ignore;
             play = BuildPlay(root);
-            menu = Box(root, "screen");
-            results = Box(root, "screen");
+            shadeTexture = Ui.ShadeTexture();
+            menus = new MenuHud(root, game, portraits, shadeTexture);
+            results = Box(root, "stage");
             sparring = new SparHud(root, game);
-            pause = Box(root, "screen");
+            pause = Box(root, "stage stage--pause");
+            settings = new SettingsHud(root, game);
 
             game.DodgePressed += OnDodgePressed;
             game.PunchJudged += OnPunchJudged;
@@ -55,12 +65,15 @@ namespace SlipTrainer
             game.DodgePressed -= OnDodgePressed;
             game.PunchJudged -= OnPunchJudged;
             game.Spar.HitLanded -= OnHitLanded;
+            GetComponent<UIDocument>().rootVisualElement?.UnregisterCallback<FocusInEvent>(OnFocus);
             Destroy(edgeTexture);
+            Destroy(shadeTexture);
         }
 
         void Update()
         {
-            if (stale || shown != (game.Screen, game.Paused, game.Drill)) Show();
+            if (stale || shown != (game.Screen, game.Paused, game.SettingsOpen, game.Drill)) Show();
+            else if (game.Choosing) KeepFocus();
             sparring.Update();
             edgeStrength = Mathf.MoveTowards(edgeStrength, 0f, Time.deltaTime * 1.6f);
             edge.style.opacity = edgeStrength;
@@ -71,109 +84,36 @@ namespace SlipTrainer
         void Show()
         {
             bool playing = game.Screen == TrainerScreen.Countdown || game.Screen == TrainerScreen.Drill;
-            bool newDrill = playing && shown.Item3 != game.Drill;
-            shown = (game.Screen, game.Paused, game.Drill);
+            bool newDrill = playing && shown.Item4 != game.Drill;
+            bool covered = game.SettingsOpen;
+            shown = (game.Screen, game.Paused, covered, game.Drill);
+            lit = null;
             stale = false;
 
-            Toggle(menu, game.Screen == TrainerScreen.Menu);
-            Toggle(play, playing);
+            Toggle(play, playing && !game.Paused);
             Toggle(results, game.Screen == TrainerScreen.Results);
-            Toggle(pause, game.Paused);
+            Toggle(pause, game.Paused && !covered);
             Toggle(countdown, game.Screen == TrainerScreen.Countdown);
 
             if (newDrill) ResetPlay();
-            if (game.Screen == TrainerScreen.Menu) FillMenu();
+            menus.Show(game.Screen, covered);
+            settings.Show(covered);
             if (game.Screen == TrainerScreen.Results) FillResults();
-            if (game.Paused) FillPause();
+            if (game.Paused && !covered) FillPause();
         }
 
-        // ---------- Menu ----------
-
-        void FillMenu()
+        void OnFocus(FocusInEvent focus)
         {
-            menu.Clear();
-            VisualElement panel = Box(menu, "menu");
-            Text(panel, "SLIP TRAINER", "logo");
-            Text(panel, VrRig.Active ? "Stand in your guard, with clear space around you. Dodge with your head." : "Read the punch. Escape before it lands.", "subtitle");
-
-            Button learn = Action(panel, game.StartLearn, "learn");
-            VisualElement learnText = Box(learn, "learn__text");
-            Text(learnText, "Learn the punches", "learn__title");
-            Text(learnText, "Slow motion. Each punch waits until you find the right escape.", "learn__detail");
-            Text(learn, game.LessonDone ? "DONE" : "START HERE", game.LessonDone ? "tag tag--quiet" : "tag");
-
-            VisualElement spar = Box(panel, "spar");
-            Button bout = Action(spar, game.OpenOpponents, "learn spar__bout");
-            VisualElement boutText = Box(bout, "learn__text");
-            Text(boutText, "Sparring", "learn__title");
-            Text(boutText, "A full bout. Punch, move, and stay on your feet.", "learn__detail");
-            Button body = Action(spar, game.OpenBody, "learn spar__body");
-            VisualElement bodyText = Box(body, "learn__text");
-            Text(bodyText, "Your body", "learn__title");
-            Text(bodyText, SparHud.Centimetres(game.Spar.Body.Height) + ", arm " + SparHud.Centimetres(game.Spar.Body.ArmLength), "learn__detail");
-
-            AddPartners(panel);
-            Text(panel, "PRACTICE SPEED", "section");
-            VisualElement row = Box(panel, "levels");
-            for (int i = 0; i < Levels.All.Length; i++) AddLevelCard(row, i);
-            Text(panel, "Escape " + Levels.CleanDodgesToPass + " of " + Levels.PunchesPerRound + " punches cleanly to unlock the next level.", "note");
-
-            VisualElement legend = Box(panel, "legend");
-            foreach (Dodge dodge in KeyOrder)
-            {
-                VisualElement item = Box(legend, "legend__item");
-                item.Add(new KeyCap(dodge));
-                Text(item, Capital(PunchBook.NameOf(dodge)), "legend__label");
-            }
-            FocusSoon(game.LessonDone ? row[game.HighestUnlocked] : learn);
+            var element = focus.target as VisualElement;
+            if (element == lit) return;
+            lit = element;
+            if (GameAudio.Current != null) GameAudio.Current.Tick();
         }
 
-        int partnerPage;
-
-        /// <summary>Who to train with, in the lesson and in practice.</summary>
-        void AddPartners(VisualElement panel)
+        /// <summary>A click beside the buttons must not leave the keyboard with nothing to move from.</summary>
+        void KeepFocus()
         {
-            Text(panel, "TRAIN WITH", "section");
-            VisualElement row = Box(panel, "partners");
-            foreach (BoxerCard boxer in BoxerPage(game.Boxers, partnerPage))
-            {
-                BoxerCard each = boxer;
-                Button button = Action(row, () => { game.ChoosePartner(each); FillMenu(); }, each == game.Partner ? "partner partner--chosen" : "partner");
-                Text(button, each.title, "partner__name");
-                Text(button, each.label, "partner__label");
-            }
-            if (game.Boxers.Count > BoxersPerPage) Choice(row, "More", () => { partnerPage++; FillMenu(); });
-        }
-
-        internal const int BoxersPerPage = 4;
-
-        /// <summary>Up to four boxers. The page after the last one is the first again.</summary>
-        internal static IEnumerable<BoxerCard> BoxerPage(IReadOnlyList<BoxerCard> all, int page)
-        {
-            int pages = (all.Count + BoxersPerPage - 1) / BoxersPerPage;
-            return all.Skip(page % pages * BoxersPerPage).Take(BoxersPerPage);
-        }
-
-        /// <summary>Five dots, filled in for how hard the boxer is.</summary>
-        internal static void Difficulty(VisualElement parent, int level)
-        {
-            VisualElement dots = Box(parent, "dots");
-            for (int i = 1; i <= 5; i++) Box(dots, i <= level ? "dot dot--on" : "dot");
-        }
-
-        void AddLevelCard(VisualElement row, int index)
-        {
-            Level level = Levels.All[index];
-            bool open = index <= game.HighestUnlocked;
-            int best = game.BestScore(index);
-            Button levelCard = Action(row, () => game.StartPractice(index), "level");
-            levelCard.SetEnabled(open);
-            Text(levelCard, level.Name, "level__name");
-            Text(levelCard, level.ReactionWindow.ToString("0.0#") + " s", "level__speed");
-            Text(levelCard, "to react", "level__unit");
-            VisualElement track = Box(levelCard, "bar");
-            Box(track, "bar__fill").style.width = Length.Percent(100f * best / Levels.PunchesPerRound);
-            Text(levelCard, !open ? "Locked" : best > 0 ? "Best " + best + " / " + Levels.PunchesPerRound : "Not played yet", "level__best");
+            if (lit?.panel != null && lit.panel.focusController.focusedElement == null && lit.canGrabFocus) lit.Focus();
         }
 
         // ---------- Playing ----------
@@ -253,7 +193,7 @@ namespace SlipTrainer
         {
             bool clean = attempt.Outcome == Outcome.Clean;
             edge.style.unityBackgroundImageTintColor = clean ? new Color(0.3f, 0.95f, 0.5f) : new Color(1f, 0.12f, 0.1f);
-            edgeStrength = clean ? 0.45f : 1f;
+            edgeStrength = clean ? 0.45f : SavedOptions.Current.FlashStrength;
 
             int run = DrillResult.CurrentStreak(game.Drill.Attempts);
             streak.text = run >= 2 ? run + " in a row" : "";
@@ -273,7 +213,7 @@ namespace SlipTrainer
             if (byPlayer) return;
             bool blocked = zone == HitZone.Glove;
             edge.style.unityBackgroundImageTintColor = blocked ? new Color(0.5f, 0.7f, 1f) : new Color(1f, 0.12f, 0.1f);
-            edgeStrength = blocked ? 0.35f : 1f;
+            edgeStrength = blocked ? 0.35f : SavedOptions.Current.FlashStrength;
         }
 
         void OnDodgePressed(Dodge dodge)
@@ -304,39 +244,44 @@ namespace SlipTrainer
 
         // ---------- Pause and results ----------
 
+        bool settingsWereOpen;
+
         void FillPause()
         {
             pause.Clear();
-            VisualElement panel = Box(pause, "dialog");
-            Text(panel, "Paused", "dialog__title");
-            Button resume = Choice(panel, "Resume", () => game.SetPaused(false), true);
-            Choice(panel, "Restart", game.Restart);
-            Choice(panel, "Menu", game.OpenMenu);
-            FocusSoon(resume);
+            var slab = new Slab();
+            slab.AddToClassList("pause__slab");
+            pause.Add(slab);
+            Ui.Heading(pause, "Paused");
+            VisualElement list = Box(pause, "list");
+            Button resume = Ui.Item(list, "Resume", () => game.SetPaused(false));
+            Ui.Item(list, "Restart", game.Restart);
+            Button options = Ui.Item(list, "Settings", () => { settingsWereOpen = true; game.OpenSettings(); });
+            Ui.Item(list, "Main menu", game.OpenMenu);
+            FocusSoon(settingsWereOpen ? options : resume);
+            settingsWereOpen = false;
         }
 
         void FillResults()
         {
             results.Clear();
             DrillResult result = game.Result;
-            VisualElement panel = Box(results, "dialog dialog--wide");
+            VisualElement panel = Box(results, "result");
+            VisualElement buttons = Box(results, "acts");
 
             if (game.Drill.IsLearn)
             {
-                Text(panel, "Lesson complete", "dialog__title good");
-                Text(panel, "You know the escapes. Now try them without hints.", "subtitle");
-                VisualElement choices = Box(panel, "choices");
-                FocusSoon(Choice(choices, "Practice: " + Levels.All[0].Name, () => game.StartPractice(0), true));
-                Choice(choices, "Repeat lesson", game.StartLearn);
-                Choice(choices, "Menu", game.OpenMenu);
+                Ui.Heading(panel, "Lesson complete", "result__title");
+                Text(panel, "You know the escapes. Now try them without hints.", "result__line");
+                FocusSoon(Ui.Item(buttons, "Practice: " + Levels.All[0].Name, () => game.StartPractice(0), "act"));
+                Ui.Item(buttons, "Repeat lesson", game.StartLearn, "act");
+                Ui.Item(buttons, "Training", game.OpenTraining, "act");
                 return;
             }
 
-            Text(panel, (Levels.All[game.LevelIndex].Name + " speed, with " + game.Partner.title).ToUpperInvariant(), "section");
-            Text(panel, result.Clean + " / " + result.Total, "score " + (result.Passed ? "good" : "bad"));
-            Text(panel, game.JustUnlocked ? Levels.All[game.HighestUnlocked].Name + " unlocked!"
-                : result.Passed ? "Level passed"
-                : Levels.CleanDodgesToPass - result.Clean + " more to pass", "verdict");
+            Ui.Heading(panel, result.Passed ? "Passed" : "Not yet", "result__title" + (result.Passed ? "" : " result__title--lost"));
+            Text(panel, result.Clean + " of " + result.Total + " escaped at " + Levels.All[game.LevelIndex].Name + " speed, with " + game.Partner.title
+                + (game.JustUnlocked ? ". " + Levels.All[game.HighestUnlocked].Name + " speed unlocked!" : result.Passed ? "" : ". " + (Levels.CleanDodgesToPass - result.Clean) + " more to pass."), "result__line");
 
             VisualElement stats = Box(panel, "stats");
             Stat(stats, result.AverageReaction.HasValue ? result.AverageReaction.Value.ToString("0.00") + " s" : "-", "average reaction");
@@ -357,12 +302,11 @@ namespace SlipTrainer
                 ? "Work on the " + PunchBook.NameOf(result.MostMissed.Value) + ": " + PunchBook.ReasonFor(result.MostMissed.Value)
                 : "Perfect round. You missed nothing.", "tip");
 
-            VisualElement buttons = Box(panel, "choices");
             int next = game.LevelIndex + 1;
             bool canAdvance = result.Passed && next < Levels.All.Length;
-            Button first = canAdvance ? Choice(buttons, "Next: " + Levels.All[next].Name, () => game.StartPractice(next), true) : null;
-            Button again = Choice(buttons, "Try again", game.Restart, !canAdvance);
-            Choice(buttons, "Menu", game.OpenMenu);
+            Button first = canAdvance ? Ui.Item(buttons, "Next: " + Levels.All[next].Name, () => game.StartPractice(next), "act") : null;
+            Button again = Ui.Item(buttons, "Try again", game.Restart, "act");
+            Ui.Item(buttons, "Training", game.OpenTraining, "act");
             FocusSoon(first ?? again);
         }
 
@@ -379,14 +323,22 @@ namespace SlipTrainer
 
         internal static Label Text(VisualElement parent, string text, string classes) => Styled(new Label(text), parent, classes);
 
-        internal static Button Action(VisualElement parent, Action clicked, string classes) => Styled(new Button(clicked), parent, "button " + classes);
-
-        internal static Button Choice(VisualElement parent, string text, Action clicked, bool primary = false)
+        internal static Button Action(VisualElement parent, Action clicked, string classes)
         {
-            Button button = Action(parent, clicked, primary ? "choice choice--primary" : "choice");
-            button.text = text;
-            return button;
+            var button = new Button(() =>
+            {
+                if (GameAudio.Current != null) GameAudio.Current.Select();
+                clicked();
+            });
+            FocusOnHover(button);
+            return Styled(button, parent, "button " + classes);
         }
+
+        /// <summary>The mouse lights up the same single choice as the keyboard does.</summary>
+        internal static void FocusOnHover(VisualElement element) => element.RegisterCallback<PointerMoveEvent>(_ =>
+        {
+            if (element.focusable && element.panel.focusController.focusedElement != element) element.Focus();
+        });
 
         static T Styled<T>(T element, VisualElement parent, string classes) where T : VisualElement
         {

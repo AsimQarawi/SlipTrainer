@@ -122,6 +122,7 @@ namespace SlipTrainer
             Kit.Assign(mood, "game", game);
             mood.ApplyModifiedPropertiesWithoutUndo();
 
+            MenuBuilder.Build(trainer, game, opponent, camera);
             VrBuilder.Build(rig, game, spar, opponent, player, document);
 
             if (!EditorSceneManager.SaveScene(scene, ScenePath)) throw new Exception("Could not save " + ScenePath);

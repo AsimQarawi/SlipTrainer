@@ -1,6 +1,6 @@
 # How to add a boxer
 
-Every boxer is one file in `Assets/Boxers`. The game lists all of them in **Train with** and in **Sparring**, easiest first.
+Every boxer is one file in `Assets/Boxers`. The game lists all of them in **Training** and in **Fight**, easiest first. Their pictures in the menu are taken from the 3D body when the game starts.
 
 ## Change how a boxer fights
 

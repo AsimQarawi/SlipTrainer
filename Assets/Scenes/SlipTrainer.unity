@@ -1427,6 +1427,7 @@ GameObject:
   - component: {fileID: 211208159}
   - component: {fileID: 211208160}
   - component: {fileID: 211208161}
+  - component: {fileID: 211208162}
   m_Layer: 0
   m_Name: Player Camera
   m_TagString: MainCamera
@@ -1513,6 +1514,14 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ee3489556aa7d8940af0f7d156ac62a0, type: 3}
   m_Name: 
   m_EditorClassIdentifier: SlipTrainer.Game::SlipTrainer.PlayerView
+--- !u!81 &211208162
+AudioListener:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 211208158}
+  m_Enabled: 1
 --- !u!1 &212107245
 GameObject:
   m_ObjectHideFlags: 0
@@ -3453,6 +3462,9 @@ GameObject:
   - component: {fileID: 522835870}
   - component: {fileID: 522835869}
   - component: {fileID: 522835868}
+  - component: {fileID: 522835876}
+  - component: {fileID: 522835875}
+  - component: {fileID: 522835874}
   m_Layer: 0
   m_Name: Trainer
   m_TagString: Untagged
@@ -3487,6 +3499,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: SlipTrainer.Game::SlipTrainer.TrainerHud
   game: {fileID: 522835872}
   styles: {fileID: 7433441132597879392, guid: f1536b4dc18d24e4283db2d1394631c6, type: 3}
+  portraits: {fileID: 522835874}
 --- !u!114 &522835870
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -3560,6 +3573,48 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &522835874
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 522835867}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cfff86cc967195d41af1df951539ac78, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SlipTrainer.Game::SlipTrainer.Portraits
+  opponent: {fileID: 1392598624}
+--- !u!114 &522835875
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 522835867}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c05e7429979988b45bedd793557c4eca, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SlipTrainer.Game::SlipTrainer.MenuCamera
+  game: {fileID: 522835872}
+  opponent: {fileID: 1392598624}
+  view: {fileID: 211208160}
+--- !u!114 &522835876
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 522835867}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c536e0829b2d09f41bff05a732ec12df, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SlipTrainer.Game::SlipTrainer.GameAudio
+  game: {fileID: 522835872}
+  mood: {fileID: 522835868}
 --- !u!1 &530772724
 GameObject:
   m_ObjectHideFlags: 0

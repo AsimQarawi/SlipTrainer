@@ -168,5 +168,16 @@ namespace SlipTrainer.Tests
             Assert.AreEqual(SparPhase.Fighting, match.Phase);
             Assert.AreEqual(2, match.Round);
         }
+    
+        [Test]
+        public void AShorterRoundEndsSooner()
+        {
+            var match = new SparMatch(7, 60f);
+            Run(match, SparMatch.ReadySeconds + 0.1f);
+            Run(match, 55f);
+            Assert.AreEqual(SparPhase.Fighting, match.Phase);
+            Run(match, 6f);
+            Assert.AreEqual(SparPhase.Rest, match.Phase);
+        }
     }
 }
