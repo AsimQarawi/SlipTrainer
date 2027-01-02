@@ -182,23 +182,55 @@ namespace SlipTrainer.Tests
             {
                 float left = body.ArmCheck(true).depth, depth = Mathf.Max(left, body.ArmCheck(false).depth);
                 if (depth <= 0.015f) return;
-                string key = (depth == left ? "left " : "right ") + what.Split(new[] { " 0", " 1" }, StringSplitOptions.None)[0];
+                string key = (depth == left ? "left " : "right ") + what;
                 worst[key] = Mathf.Max(depth, worst.TryGetValue(key, out float was) ? was : 0f);
+            }
+            // As in a bout: always turned to the player, and defending or easing out of it in every picture.
+            int time = 0;
+            void Live(float slip, float block = 0f)
+            {
+                Vector3 feet = Feet + new Vector3(0.4f * Mathf.Sin(time++ * 0.01f), 0f, 0f);
+                view.Walk(feet, OpponentView.HeadingTo(feet, Face), Frame);
+                view.Defend(block, slip, 0f, Frame);
             }
             for (int i = 0; i < 1200; i++)
             {
                 view.Stamina = i < 600 ? 100f : 10f;
-                Wait(view, Feet + new Vector3(0.4f * Mathf.Sin(i * 0.01f), 0f, 0f), slip: i % 300 < 40 ? 1f : i % 300 > 260 ? -1f : 0f);
+                Live(i % 300 < 40 ? 1f : i % 300 > 260 ? -1f : 0f);
+                view.ShowGuard(Frame);
                 Look("guard");
-                // In a bout they always face the player before they punch.
-                if (i == 1199) Spar(view);
             }
-            foreach (PunchType punch in Punches)
-            {
-                for (float done = 0f; done < 1f; done += Frame / 0.45f) { view.ShowPunch(punch, done, Frame); Look(punch + " " + done.ToString("0.00")); }
-                for (int i = 0; i < 60; i++) { view.ShowGuard(Frame); Look("back from " + punch); }
-            }
+            // A counter starts while the slip or block is still ending.
+            foreach ((string after, float slip, float block) in new[] { ("", 0f, 0f), (" after slip -1", -1f, 0f), (" after slip 1", 1f, 0f), (" after block", 0f, 1f) })
+                foreach (PunchType punch in Punches)
+                {
+                    for (int i = 0; i < 54; i++) { Live(slip, block); view.ShowGuard(Frame); Look("guard" + after); }
+                    for (float done = 0f; done < 1f; done += Frame / 0.45f) { Live(0f); view.ShowPunch(punch, done, Frame); Look(punch + after); }
+                    view.StopPunch(1f);
+                    for (int i = 0; i < 60; i++) { Live(0f); view.ShowGuard(Frame); Look("back from " + punch + after); }
+                }
             if (worst.Count > 0) wrong.Add(view.Shown.name + ": " + string.Join(", ", worst.Select(w => w.Key + " " + (w.Value * 100f).ToString("0.0") + " cm")));
+        });
+
+        [Test]
+        public void TheFrontFootStaysInAPivot() => Each((view, body, wrong) =>
+        {
+            Spar(view);
+            Transform toes = body.GetComponentsInChildren<Transform>().First(p => p.name == "LeftToes");
+            var watch = new Watch();
+            Vector3 before = toes.position;
+            float furthest = 0f;
+            for (int i = 1; i <= 108; i++)
+            {
+                Vector3 feet = Feet + Vector3.left * (0.28f * Mathf.Min(1f, i / 48f));
+                view.Walk(feet, OpponentView.HeadingTo(feet, Face), Frame, pivot: i <= 48);
+                view.Defend(0f, 0f, 0f, Frame);
+                view.ShowGuard(Frame);
+                watch.See(view.Points);
+                if (i <= 48) furthest = Mathf.Max(furthest, Vector3.ProjectOnPlane(toes.position - before, Vector3.up).magnitude);
+            }
+            if (furthest > 0.06f) wrong.Add(view.Shown.name + " front foot moved " + (furthest * 100f).ToString("0.0") + " cm");
+            watch.Judge(view.Shown.name, wrong);
         });
 
         [Test]
