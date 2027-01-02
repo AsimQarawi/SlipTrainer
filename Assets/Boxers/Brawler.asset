@@ -18,6 +18,9 @@ MonoBehaviour:
   difficulty: 3
   body: Brawler
   height: 1.73
+  skill: 0.35
+  energy: 0.4
+  guard: 1
   punchSeconds: 0.7
   walkSpeed: 1
   rest: {x: 1, y: 2.2}

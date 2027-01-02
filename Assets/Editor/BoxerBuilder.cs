@@ -77,6 +77,8 @@ namespace SlipTrainer
             var fields = new SerializedObject(body);
             fields.FindProperty("fist").floatValue = Fist;
             fields.ApplyModifiedPropertiesWithoutUndo();
+            body.Measure();
+            EditorUtility.SetDirty(body);
             model.SetActive(visible);
             return body;
         }

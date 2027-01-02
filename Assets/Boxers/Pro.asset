@@ -18,6 +18,9 @@ MonoBehaviour:
   difficulty: 3
   body: Pro
   height: 0
+  skill: 1
+  energy: 0.5
+  guard: 3
   punchSeconds: 0.5
   walkSpeed: 0.9
   rest: {x: 0.7, y: 1.8}

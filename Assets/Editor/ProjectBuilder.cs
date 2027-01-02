@@ -26,7 +26,7 @@ namespace SlipTrainer
             PlayerSettings.defaultScreenHeight = 720;
             PlayerSettings.resizableWindow = true;
             UseInputSystem();
-            SmoothEdges();
+            SmoothShapes();
             foreach (string folder in new[] { "Scenes", "Materials", "Meshes", "Textures" }) Directory.CreateDirectory("Assets/" + folder);
             AssetDatabase.Refresh();
             VrBuilder.EnableOpenXR(BuildTargetGroup.Standalone);
@@ -73,13 +73,15 @@ namespace SlipTrainer
             settings.ApplyModifiedPropertiesWithoutUndo();
         }
 
-        static void SmoothEdges()
+        static void SmoothShapes()
         {
             int current = QualitySettings.GetQualityLevel();
             for (int i = 0; i < QualitySettings.names.Length; i++)
             {
                 QualitySettings.SetQualityLevel(i, false);
                 QualitySettings.antiAliasing = 4;
+                // With fewer, the shoulders and elbows of the boxers fold.
+                if (QualitySettings.skinWeights < SkinWeights.FourBones) QualitySettings.skinWeights = SkinWeights.FourBones;
             }
             QualitySettings.SetQualityLevel(current, false);
         }

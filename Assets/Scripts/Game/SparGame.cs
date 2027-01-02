@@ -281,6 +281,7 @@ namespace SlipTrainer
             bool aiming = !themPunching || themProgress < AimFixedAt;
             if (aiming && !Them.Down) themTurnGoal = OpponentView.HeadingTo(themFeet, face);
             themTurn = Mathf.SmoothDampAngle(themTurn, themTurnGoal, ref themTurnSpeed, TurnEase, themPunching ? 180f : 360f, seconds);
+            opponent.Stamina = Them.Stamina;
             opponent.Walk(themFeet, themTurn, seconds);
             if (aiming) opponent.AimAt(face);
             bool lying = Them.Down && !Match.OpponentRising;
@@ -289,7 +290,7 @@ namespace SlipTrainer
             if (themPunching)
             {
                 themProgress = Mathf.Min(1f, themProgress + seconds / style.PunchSeconds);
-                opponent.ShowPunch(themPunch, themProgress);
+                opponent.ShowPunch(themPunch, themProgress, seconds);
             }
             else opponent.ShowGuard(seconds);
         }

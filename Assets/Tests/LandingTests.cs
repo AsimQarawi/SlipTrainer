@@ -42,7 +42,7 @@ namespace SlipTrainer.Tests
                             view.AimAt(new Vector3(0f, 1.6f, 1.2f));
                         }
                         view.ShowGuard(1f / 60f);
-                        view.ShowPunch(punch, 1f);
+                        view.ShowPunch(punch, 1f, 1f / 60f);
                         bool left = punch == PunchType.Jab || punch == PunchType.LeftHook;
                         now[boxer.name + " " + (sparring ? "sparring " : "lesson ") + punch] = left ? view.Points.Left : view.Points.Right;
                     }

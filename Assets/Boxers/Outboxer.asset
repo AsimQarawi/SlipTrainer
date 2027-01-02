@@ -18,6 +18,9 @@ MonoBehaviour:
   difficulty: 3
   body: Outboxer
   height: 1.91
+  skill: 0.75
+  energy: 0.7
+  guard: 4
   punchSeconds: 0.7
   walkSpeed: 1
   rest: {x: 1, y: 2.2}

@@ -22,6 +22,14 @@ namespace SlipTrainer
         [Tooltip("Metres. 0 keeps the size of the 3D body.")]
         [Range(0f, 2f)] public float height = 0f;
 
+        [Header("How they move")]
+        [Tooltip("0 is a beginner, 1 is a pro. Sets the stance, how steady the hands are, and the footwork.")]
+        [Range(0f, 1f)] public float skill = 0.5f;
+        [Tooltip("0 is calm and flat-footed, 1 is always bouncing")]
+        [Range(0f, 1f)] public float energy = 0.5f;
+        [Tooltip("Where the hands rest. To block, everyone lifts both gloves to the face.")]
+        public GuardStyle guard = GuardStyle.Basic;
+
         [Header("Speed")]
         [Tooltip("Seconds a punch takes to land in sparring. Lower is faster.")]
         [Range(0.3f, 2f)] public float punchSeconds = 0.7f;
@@ -56,6 +64,9 @@ namespace SlipTrainer
         [Tooltip("What they throw back after stopping a punch from the player's left or right hand")]
         public Counter[] counters = Array.Empty<Counter>();
 
+        /// <summary>How they stand, hold their hands and idle.</summary>
+        public FightStyle Look => new FightStyle(skill, energy, guard);
+
         public SparStyle Style => new SparStyle
         {
             PunchSeconds = Mathf.Max(0.2f, punchSeconds),
@@ -70,7 +81,8 @@ namespace SlipTrainer
             Reach = reach,
             RiseAt = riseAt,
             Combos = combos,
-            Counters = counters
+            Counters = counters,
+            Skill = skill
         };
     }
 }

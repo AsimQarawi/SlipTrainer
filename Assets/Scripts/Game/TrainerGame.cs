@@ -248,7 +248,7 @@ namespace SlipTrainer
             DrillPhase before = Drill.Phase;
             Drill.Tick(Time.deltaTime);
 
-            if (Drill.Phase == DrillPhase.Punching) opponent.ShowPunch(Drill.Current, Drill.Progress);
+            if (Drill.Phase == DrillPhase.Punching) opponent.ShowPunch(Drill.Current, Drill.Progress, Time.deltaTime);
             else opponent.ShowGuard(Time.deltaTime);
 
             if (Drill.Phase == before) return;
